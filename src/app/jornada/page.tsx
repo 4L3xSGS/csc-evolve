@@ -1,0 +1,5 @@
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { SiteHeader } from "@/components/site-header";
+import { stages } from "@/lib/evolve";
+export default function Journey(){return <main className="glow min-h-screen"><SiteHeader/><section className="mx-auto max-w-7xl px-6 pb-20 pt-16"><p className="eyebrow">Portfólio de transformação</p><h1 className="mt-4 text-5xl font-bold">Jornada EVOLVE</h1><p className="muted mt-5 max-w-3xl leading-relaxed">Explore as etapas, os produtos previstos e as técnicas utilizadas. Este catálogo apresenta a metodologia conceitual, sem dados operacionais conectados.</p><div className="mt-12 grid gap-5 md:grid-cols-2">{stages.map(s=><Link key={s.slug} href={`/jornada/${s.slug}`} className="glass group rounded-2xl p-8 transition hover:border-lime-400/50"><div className="flex justify-between"><span className="eyebrow">Etapa {s.number}</span><ArrowUpRight className="text-lime-400"/></div><h2 className="mt-6 text-3xl font-bold">{s.name}</h2><p className="muted mt-3">{s.description}</p><p className="mt-6 text-sm text-lime-300">{s.deliverables.length} produtos documentados</p></Link>)}</div></section></main>}
