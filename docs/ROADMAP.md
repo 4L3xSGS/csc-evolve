@@ -6,7 +6,9 @@
 - [x] Framework Assess / Execute / Monitor / Optimize
 - [x] EVOLVE: Evaluate / Value / Orchestrate / Learn / Validate / Expand
 - [x] Jornada Automatizado / Inteligente / Autônomo
-- [ ] Instalação e validação local de dependências
+- [x] Validação automatizada de dependências no GitHub Actions (execução #10)
+- [x] Catálogo navegável de etapas e produtos
+- [ ] Revisão visual e funcional em navegador
 - [ ] CI validado em execução real
 
 ## v0.2 — Produto operacional
