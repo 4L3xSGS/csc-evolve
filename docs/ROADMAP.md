@@ -1,4 +1,4 @@
-# Roadmap CSC EVOLVE
+# Roadmap Deloitte | EVOLVE
 
 ## v0.1 — Portal inicial
 - [x] Base Next.js, TypeScript e Tailwind CSS
