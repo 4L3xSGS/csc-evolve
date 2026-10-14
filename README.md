@@ -1,10 +1,10 @@
-# Deloitte | EVOLVE
+# EVOLVE
 
 Portal conceitual para transformação contínua de processos, operações e geração de valor.
 
 ## Visão
 
-O Deloitte | EVOLVE articula quatro etapas: **Assess → Execute → Monitor → Optimize**. A metodologia EVOLVE está representada por **Evaluate, Value, Orchestrate, Learn, Validate e Expand**. A jornada de maturidade progride por **Automatizado → Inteligente → Autônomo**.
+O EVOLVE articula quatro etapas: **Assess → Execute → Monitor → Optimize**. A metodologia EVOLVE está representada por **Evaluate, Value, Orchestrate, Learn, Validate e Expand**. A jornada de maturidade progride por **Automatizado → Inteligente → Autônomo**.
 
 > Estado atual: **v0.1 (interface demonstrativa)**. Os indicadores, produtos e estágios são conteúdo conceitual. Não há conexão com dados de produção, autenticação, Pipefy ou funcionalidades de IA nesta versão.
 
@@ -47,4 +47,4 @@ Consultar [roadmap](docs/ROADMAP.md). Integrações com Pipefy, autenticação, 
 
 ## Governança e identidade
 
-A interface utiliza uma identidade visual conceitual do Deloitte | EVOLVE. Logos oficiais de Deloitte e Pipefy não foram incluídos no código; uso e publicação devem observar autorizações e diretrizes de marca.
+A interface utiliza uma identidade visual conceitual do EVOLVE. Logos oficiais de  e Pipefy não foram incluídos no código; uso e publicação devem observar autorizações e diretrizes de marca.
