@@ -68,35 +68,38 @@ class PostgresIsolation(unittest.TestCase):
                 self.assertEqual(rows, [(tenant,)])
 
     def test_cross_tenant_insert_rejected(self):
-        with self.admin.transaction():
-            self.admin.execute("SELECT set_config('evolve.tenant_id', %s, true)", (self.a,))
-            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with self.admin.transaction():
+                self.admin.execute("SELECT set_config('evolve.tenant_id', %s, true)", (self.a,))
                 self.admin.execute(
                     "INSERT INTO evolve.processes (tenant_id,code,name,kind) VALUES (%s,'X','Invalid','process')",
                     (self.b,))
 
     def test_cross_tenant_reference_rejected(self):
-        with self.admin.transaction():
-            self.admin.execute("SELECT set_config('evolve.tenant_id', %s, true)", (self.a,))
-            # The referenced process exists in tenant B; composite FK must reject it.
-            with self.assertRaises(psycopg.errors.ForeignKeyViolation):
+        with self.assertRaises(psycopg.errors.ForeignKeyViolation):
+            with self.admin.transaction():
+                self.admin.execute("SELECT set_config('evolve.tenant_id', %s, true)", (self.a,))
                 self.admin.execute(
                     "INSERT INTO evolve.processes (tenant_id,parent_id,code,name,kind) VALUES (%s,%s,'C','Child','subprocess')",
                     (self.a, self.process_b))
 
     def test_audit_requires_actor_and_is_append_only(self):
-        with self.admin.transaction():
-            self.admin.execute("SELECT set_config('evolve.tenant_id', %s, true)", (self.a,))
-            with self.assertRaises(psycopg.errors.RaiseException):
+        with self.assertRaises(psycopg.errors.RaiseException):
+            with self.admin.transaction():
+                self.admin.execute("SELECT set_config('evolve.tenant_id', %s, true)", (self.a,))
                 self.admin.execute(
                     "INSERT INTO evolve.audit_events (tenant_id,actor_subject_id,action,entity_type) VALUES (%s,'actor','created','process')",
                     (self.a,))
+        with self.admin.transaction():
+            self.admin.execute("SELECT set_config('evolve.tenant_id', %s, true)", (self.a,))
             self.admin.execute("SELECT set_config('evolve.actor_id', 'actor', true)")
             audit_id = self.admin.execute(
                 "INSERT INTO evolve.audit_events (tenant_id,actor_subject_id,action,entity_type) VALUES (%s,'actor','created','process') RETURNING id",
                 (self.a,)).fetchone()[0]
-            # Runtime has no UPDATE grant, independently of append-only trigger.
-            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+        # Runtime has no UPDATE grant, independently of append-only trigger.
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with self.admin.transaction():
+                self.admin.execute("SELECT set_config('evolve.tenant_id', %s, true)", (self.a,))
                 self.admin.execute("UPDATE evolve.audit_events SET action='tampered' WHERE id=%s", (audit_id,))
 
 if __name__ == "__main__":
