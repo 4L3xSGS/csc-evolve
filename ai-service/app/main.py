@@ -1,0 +1,28 @@
+import os
+from fastapi import FastAPI, HTTPException, Header
+from .models import AgentRequest, ExecuteProposal, OptimizeProposal
+from .agents import run_execute, run_optimize
+
+app=FastAPI(title="EVOLVE AI Service",version="1.2.0")
+
+def authorize(authorization: str | None):
+    secret=os.getenv("EVOLVE_AI_API_KEY")
+    if not secret:
+        raise HTTPException(503,"API key is not configured")
+    if authorization != "Bearer "+secret:
+        raise HTTPException(401,"Unauthorized")
+
+@app.get("/health")
+def health(): return {"status":"ok","service":"evolve-ai"}
+
+@app.post("/v1/execute/propose",response_model=ExecuteProposal)
+def execute(req:AgentRequest,authorization:str|None=Header(default=None)):
+    authorize(authorization)
+    try: return run_execute(req)
+    except ValueError as exc: raise HTTPException(422,str(exc)) from exc
+
+@app.post("/v1/optimize/benchmark",response_model=OptimizeProposal)
+def optimize(req:AgentRequest,authorization:str|None=Header(default=None)):
+    authorize(authorization)
+    try: return run_optimize(req)
+    except ValueError as exc: raise HTTPException(422,str(exc)) from exc
