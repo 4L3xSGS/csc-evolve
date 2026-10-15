@@ -4,6 +4,7 @@ on:
     branches: [main, 'feat/**']
     paths:
       - 'db/**'
+      - 'ai-service/**'
       - '.github/workflows/data-foundation.yml'
   pull_request:
     branches: [main]
@@ -38,7 +39,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'psycopg[binary]>=3.2,<4'
-      - run: python -m pip install 'PyJWT[crypto]>=2.9,<3'
+      - run: python -m pip install 'PyJWT[crypto]>=2.9,<3' 'fastapi>=0.115,<1' 'pydantic>=2.8,<3' 'httpx>=0.27,<1'
       - run: PYTHONPATH=ai-service python -m unittest discover -s ai-service/tests -p 'test_identity.py' -v
       - run: PYTHONPATH=ai-service python -m unittest discover -s ai-service/tests -p 'test_governance.py' -v
+      - run: PYTHONPATH=ai-service python -m unittest discover -s ai-service/tests -p 'test_process_api.py' -v
       - run: python -m unittest discover -s db/tests -v
