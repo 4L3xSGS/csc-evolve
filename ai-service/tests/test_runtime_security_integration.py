@@ -38,6 +38,36 @@ class RuntimeSecurityIntegrationTests(unittest.TestCase):
                     conn.execute("RESET ROLE")
                     conn.execute("DROP ROLE IF EXISTS evolve_ci_runtime")
 
+    def test_rls_blocks_cross_tenant_rows_for_restricted_role(self):
+        # Run only against the explicitly disposable CI database.
+        # Uses a rollback-only transaction to leave no test tenants behind.
+        from psycopg import sql
+        with psycopg.connect(os.environ["EVOLVE_TEST_DATABASE_URL"]) as conn:
+            with conn.transaction():
+                tenant_a, tenant_b = uuid4(), uuid4()
+                conn.execute(
+                    "INSERT INTO evolve.organizations (id, legal_name) VALUES (%s,%s),(%s,%s)",
+                    (tenant_a, "EVOLVE CI A", tenant_b, "EVOLVE CI B"),
+                )
+                conn.execute("CREATE ROLE evolve_ci_rls NOLOGIN NOSUPERUSER NOBYPASSRLS")
+                conn.execute("GRANT USAGE ON SCHEMA evolve TO evolve_ci_rls")
+                conn.execute("GRANT SELECT ON evolve.organizations TO evolve_ci_rls")
+                try:
+                    conn.execute("SET LOCAL ROLE evolve_ci_rls")
+                    conn.execute("SELECT set_config('evolve.tenant_id', %s, true)", (str(tenant_a),))
+                    visible = conn.execute(
+                        "SELECT id FROM evolve.organizations WHERE id IN (%s,%s)",
+                        (tenant_a, tenant_b),
+                    ).fetchall()
+                    self.assertEqual(visible, [(tenant_a,)])
+                    conn.execute("RESET ROLE")
+                finally:
+                    conn.execute("RESET ROLE")
+                    conn.execute("REVOKE SELECT ON evolve.organizations FROM evolve_ci_rls")
+                    conn.execute("REVOKE USAGE ON SCHEMA evolve FROM evolve_ci_rls")
+                    conn.execute("DROP ROLE IF EXISTS evolve_ci_rls")
+                conn.rollback()
+
     def test_rls_context_defaults_to_null(self):
         with psycopg.connect(os.environ["EVOLVE_TEST_DATABASE_URL"]) as conn:
             # Missing tenant context must not resolve to an arbitrary tenant.
