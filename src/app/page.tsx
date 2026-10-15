@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, BarChart3, BookOpen, Bot, BrainCircuit, Compass, Gauge, Home, Lightbulb, Search, Settings2, ShieldCheck, Sparkles, Workflow } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpen, Bot, BrainCircuit, Compass, Gauge, House, Lightbulb, Search, Settings2, ShieldCheck, Sparkles, Workflow } from "lucide-react";
 
-const menu=[{label:"Home",href:"/",icon:Home},{label:"Assess",href:"/jornada",icon:Compass},{label:"Execute",href:"/jornada",icon:Workflow},{label:"Monitor",href:"/operacoes",icon:BarChart3},{label:"Optimize",href:"/jornada",icon:Lightbulb},{label:"Processos",href:"/operacoes/processos",icon:Gauge},{label:"Biblioteca",href:"/jornada",icon:BookOpen},{label:"Agentes de IA",href:"/jornada",icon:Bot},{label:"Insights",href:"/operacoes",icon:Sparkles},{label:"Configurações",href:"/operacoes",icon:Settings2}];
+const menu=[{label:"Home",href:"/",icon:House},{label:"Assess",href:"/jornada",icon:Compass},{label:"Execute",href:"/jornada",icon:Workflow},{label:"Monitor",href:"/operacoes",icon:BarChart3},{label:"Optimize",href:"/jornada",icon:Lightbulb},{label:"Processos",href:"/operacoes/processos",icon:Gauge},{label:"Biblioteca",href:"/jornada",icon:BookOpen},{label:"Agentes de IA",href:"/jornada",icon:Bot},{label:"Insights",href:"/operacoes",icon:Sparkles},{label:"Configurações",href:"/operacoes",icon:Settings2}];
 const stages=[
  {name:"Assess",subtitle:"Diagnóstico e definição de oportunidades",icon:Compass,href:"/jornada",tone:"assess",ai:false},
  {name:"Execute",subtitle:"Desenho e execução de soluções",icon:Bot,href:"/jornada",tone:"execute",ai:true},
