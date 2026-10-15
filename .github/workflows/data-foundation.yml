@@ -38,4 +38,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'psycopg[binary]>=3.2,<4'
+      - run: python -m pip install 'PyJWT[crypto]>=2.9,<3'
+      - run: PYTHONPATH=ai-service python -m unittest discover -s ai-service/tests -p 'test_identity.py' -v
+      - run: PYTHONPATH=ai-service python -m unittest discover -s ai-service/tests -p 'test_governance.py' -v
       - run: python -m unittest discover -s db/tests -v
