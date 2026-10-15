@@ -66,7 +66,6 @@ class RuntimeSecurityIntegrationTests(unittest.TestCase):
                     conn.execute("REVOKE SELECT ON evolve.organizations FROM evolve_ci_rls")
                     conn.execute("REVOKE USAGE ON SCHEMA evolve FROM evolve_ci_rls")
                     conn.execute("DROP ROLE IF EXISTS evolve_ci_rls")
-                conn.rollback()
 
     def test_rls_context_defaults_to_null(self):
         with psycopg.connect(os.environ["EVOLVE_TEST_DATABASE_URL"]) as conn:
