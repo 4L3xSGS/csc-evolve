@@ -20,8 +20,21 @@ def tenant_session(identity: Identity, tenant_id: str, required_action: Action):
     if not identity.subject_id:
         raise AccessDenied("Missing authenticated subject")
     with psycopg.connect(dsn) as conn:
-        if conn.info.user in {"postgres", "evolve_migrator"}:
-            raise RuntimeError("Refusing privileged database account")
+        role = conn.execute(
+            "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"
+        ).fetchone()
+        if role is None or role[0] or role[1]:
+            raise RuntimeError("Refusing privileged database role")
+        owns_tables = conn.execute(
+            """SELECT EXISTS (
+                 SELECT 1 FROM pg_class c
+                 JOIN pg_namespace n ON n.oid = c.relnamespace
+                 WHERE n.nspname = 'evolve' AND c.relkind IN ('r','p')
+                   AND pg_get_userbyid(c.relowner) = current_user
+               )"""
+        ).fetchone()[0]
+        if owns_tables:
+            raise RuntimeError("Runtime role must not own EVOLVE tables")
         with conn.transaction():
             # Tenant ID is a requested scope, NOT a trusted authority.
             # Verify subject membership before exposing data.
