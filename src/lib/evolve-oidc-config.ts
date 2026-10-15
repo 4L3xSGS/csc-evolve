@@ -9,8 +9,15 @@ export function oidcReadiness(env: NodeJS.ProcessEnv = process.env): OidcReadine
   const required = ["EVOLVE_OIDC_ISSUER", "EVOLVE_OIDC_AUDIENCE", "EVOLVE_OIDC_CLIENT_ID", "EVOLVE_OIDC_CLIENT_SECRET", "EVOLVE_SESSION_SECRET"] as const;
   const missing = required.filter(key => !env[key]?.trim());
   const issuer = env.EVOLVE_OIDC_ISSUER ?? "";
-  if (issuer && (!issuer.startsWith("https://") || new URL(issuer).username || new URL(issuer).password))
-    missing.push("EVOLVE_OIDC_ISSUER (HTTPS required)");
+  if (issuer) {
+    try {
+      const parsed = new URL(issuer);
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password)
+        missing.push("EVOLVE_OIDC_ISSUER (valid HTTPS required)");
+    } catch {
+      missing.push("EVOLVE_OIDC_ISSUER (valid HTTPS required)");
+    }
+  }
   if (env.EVOLVE_SESSION_SECRET && env.EVOLVE_SESSION_SECRET.length < 32)
     missing.push("EVOLVE_SESSION_SECRET (minimum 32 characters)");
   if (missing.length) return { ready: false, missing };
