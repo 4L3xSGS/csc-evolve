@@ -45,5 +45,8 @@ jobs:
       - run: PYTHONPATH=ai-service python -m unittest discover -s ai-service/tests -p 'test_governance.py' -v
       - run: PYTHONPATH=ai-service python -m unittest discover -s ai-service/tests -p 'test_runtime_authorization.py' -v
       - run: PYTHONPATH=ai-service python -m unittest discover -s ai-service/tests -p 'test_process_api.py' -v
+      - name: Initialize disposable PostgreSQL schema
+        run: |
+          python -c "import os,pathlib,psycopg; sql=pathlib.Path('db/migrations/001_core_foundation.sql').read_text(); conn=psycopg.connect(os.environ['EVOLVE_TEST_DATABASE_URL'], autocommit=True); conn.execute(sql); conn.close()"
       - run: PYTHONPATH=ai-service python -m unittest discover -s ai-service/tests -p 'test_runtime_security_integration.py' -v
       - run: python -m unittest discover -s db/tests -v
