@@ -1,6 +1,7 @@
 """Integration security checks using the disposable PostgreSQL CI database."""
 import os
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 import psycopg
@@ -15,7 +16,7 @@ class RuntimeSecurityIntegrationTests(unittest.TestCase):
     def test_privileged_connection_rejected(self):
         # CI database is provisioned as postgres; application must refuse it.
         dsn = os.environ["EVOLVE_TEST_DATABASE_URL"]
-        with unittest.mock.patch.dict(os.environ, {"EVOLVE_RUNTIME_DATABASE_URL": dsn}):
+        with patch.dict(os.environ, {"EVOLVE_RUNTIME_DATABASE_URL": dsn}):
             with self.assertRaises(RuntimeError):
                 with tenant_session(Identity("verified-user"), str(uuid4()), Action.READ_PROCESS):
                     pass
