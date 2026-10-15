@@ -1,0 +1,31 @@
+"""Integration security checks using the disposable PostgreSQL CI database."""
+import os
+import unittest
+from uuid import uuid4
+
+import psycopg
+
+from app.data_access import tenant_session, AccessDenied
+from app.governance import Action
+from app.identity import Identity
+
+
+@unittest.skipUnless(os.getenv("EVOLVE_TEST_DATABASE_URL") and os.getenv("EVOLVE_ALLOW_DESTRUCTIVE_TESTS") == "yes", "Disposable PostgreSQL test database required")
+class RuntimeSecurityIntegrationTests(unittest.TestCase):
+    def test_privileged_connection_rejected(self):
+        # CI database is provisioned as postgres; application must refuse it.
+        dsn = os.environ["EVOLVE_TEST_DATABASE_URL"]
+        with unittest.mock.patch.dict(os.environ, {"EVOLVE_RUNTIME_DATABASE_URL": dsn}):
+            with self.assertRaises(RuntimeError):
+                with tenant_session(Identity("verified-user"), str(uuid4()), Action.READ_PROCESS):
+                    pass
+
+    def test_rls_context_defaults_to_null(self):
+        with psycopg.connect(os.environ["EVOLVE_TEST_DATABASE_URL"]) as conn:
+            # Missing tenant context must not resolve to an arbitrary tenant.
+            value = conn.execute("SELECT current_setting('evolve.tenant_id', true)").fetchone()[0]
+            self.assertIn(value, (None, ""))
+
+
+if __name__ == "__main__":
+    unittest.main()
