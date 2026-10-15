@@ -8,10 +8,8 @@ from contextlib import contextmanager
 import os
 import psycopg
 from .identity import Identity, validate_tenant_id
-from .governance import Action, Principal, Resource, Role, authorize
-
-class AccessDenied(PermissionError):
-    pass
+from .governance import Action, Resource
+from .runtime_authorization import establish_principal, require_permission, AccessDenied
 
 @contextmanager
 def tenant_session(identity: Identity, tenant_id: str, required_action: Action):
@@ -33,10 +31,8 @@ def tenant_session(identity: Identity, tenant_id: str, required_action: Action):
                 "SELECT role FROM evolve.memberships WHERE tenant_id=%s AND subject_id=%s AND active=true",
                 (tenant, identity.subject_id),
             ).fetchall()
-            roles = frozenset(Role(row[0]) for row in rows)
-            principal = Principal(identity.subject_id, tenant, roles, active=bool(roles))
-            if not authorize(principal, required_action, Resource(tenant)):
-                raise AccessDenied("Insufficient permissions")
+            principal = establish_principal(identity, tenant, rows)
+            require_permission(principal, required_action, Resource(tenant))
             yield conn, principal
 
 def list_processes(identity: Identity, tenant_id: str) -> list[dict]:
