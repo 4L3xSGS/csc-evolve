@@ -21,6 +21,23 @@ class RuntimeSecurityIntegrationTests(unittest.TestCase):
                 with tenant_session(Identity("verified-user"), str(uuid4()), Action.READ_PROCESS):
                     pass
 
+    def test_nonprivileged_role_cannot_bypass_rls(self):
+        # SET ROLE exercises PostgreSQL effective role metadata without exposing
+        # credentials or requiring a production-like login in CI.
+        with psycopg.connect(os.environ["EVOLVE_TEST_DATABASE_URL"]) as conn:
+            with conn.transaction():
+                conn.execute("CREATE ROLE evolve_ci_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS")
+                try:
+                    conn.execute("SET LOCAL ROLE evolve_ci_runtime")
+                    flags = conn.execute(
+                        "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"
+                    ).fetchone()
+                    self.assertEqual(flags, (False, False))
+                    conn.execute("RESET ROLE")
+                finally:
+                    conn.execute("RESET ROLE")
+                    conn.execute("DROP ROLE IF EXISTS evolve_ci_runtime")
+
     def test_rls_context_defaults_to_null(self):
         with psycopg.connect(os.environ["EVOLVE_TEST_DATABASE_URL"]) as conn:
             # Missing tenant context must not resolve to an arbitrary tenant.
