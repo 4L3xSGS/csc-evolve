@@ -44,6 +44,7 @@ class PostgresIsolation(unittest.TestCase):
                 cls.admin.execute("SELECT set_config('evolve.tenant_id', %s, true)", (tenant,))
                 cls.admin.execute("INSERT INTO evolve.organizations (id,legal_name) VALUES (%s,%s)", (tenant,label))
                 cls.admin.execute("INSERT INTO evolve.processes (tenant_id,code,name,kind) VALUES (%s,'SUP-001','Reposição de Materiais','process')", (tenant,))
+        cls.process_b = cls.admin.execute("SELECT id FROM evolve.processes WHERE tenant_id=%s", (cls.b,)).fetchone()[0]
         cls.admin.execute("SET ROLE " + ROLE)
 
     @classmethod
@@ -78,14 +79,12 @@ class PostgresIsolation(unittest.TestCase):
     def test_cross_tenant_reference_rejected(self):
         with self.admin.transaction():
             self.admin.execute("SELECT set_config('evolve.tenant_id', %s, true)", (self.a,))
-            process_b = None
-            # Fetch tenant B process via migration owner is intentionally not allowed
-            # to the runtime role; instead use a generated non-existent cross-tenant UUID.
+            # The referenced process exists in tenant B; composite FK must reject it.
             with self.admin.transaction():
                 with self.assertRaises(psycopg.errors.ForeignKeyViolation):
                     self.admin.execute(
                         "INSERT INTO evolve.processes (tenant_id,parent_id,code,name,kind) VALUES (%s,%s,'C','Child','subprocess')",
-                        (self.a, str(uuid.uuid4())))
+                        (self.a, self.process_b))
 
     def test_audit_requires_actor_and_is_append_only(self):
         with self.admin.transaction():
