@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, CheckCircle2, Compass, Layers3, ShieldCheck, TrendingUp } from "lucide-react";
+import { ArrowRight, BookOpen, Compass, Layers3, ShieldCheck, TrendingUp } from "lucide-react";
 
 const method=[
  {code:"E",name:"Evaluate",headline:"Descubra a realidade antes de decidir.",description:"Construa uma visão confiável dos processos, interfaces, volumes, exceções, controles e maturidade. A transformação começa com uma baseline rastreável — não com suposições."},
