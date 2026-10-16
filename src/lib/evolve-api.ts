@@ -28,10 +28,13 @@ export async function fetchOrganizationProcesses(
   if (!base) throw new EvolveApiError(503, "EVOLVE API is not configured");
   if (!/^https:\/\//.test(base) && process.env.NODE_ENV === "production")
     throw new EvolveApiError(503, "EVOLVE API must use HTTPS");
-  if (!/^[0-9a-fA-F-]{36}$/.test(tenantId))
+  if (!/^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/.test(tenantId))
     throw new EvolveApiError(422, "Invalid organization identifier");
   if (!accessToken) throw new EvolveApiError(401, "Missing verified access token");
-  const url = new URL(`/v1/organizations/${tenantId}/processes`, base);
+  const baseUrl = new URL(base);
+  if (baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash)
+    throw new EvolveApiError(503, "Invalid EVOLVE API base URL");
+  const url = new URL(`/v1/organizations/${tenantId}/processes`, baseUrl);
   let response: Response;
   try {
     response = await fetch(url, {
@@ -51,7 +54,7 @@ export async function fetchOrganizationProcesses(
     typeof (item as ProcessApiItem).id === "string" &&
     typeof (item as ProcessApiItem).code === "string" &&
     typeof (item as ProcessApiItem).name === "string" &&
-    typeof (item as ProcessApiItem).kind === "string" &&
+    ["macroprocess", "process", "subprocess"].includes((item as ProcessApiItem).kind) &&
     typeof (item as ProcessApiItem).status === "string"))
     throw new EvolveApiError(502, "Invalid process inventory item");
   return { items: items as ProcessApiItem[] };
