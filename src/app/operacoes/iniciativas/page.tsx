@@ -4,12 +4,12 @@ import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { type Initiative, type InitiativeStatus } from "@/lib/operations";
 import { useDemoOperations } from "@/components/demo-operations-provider";
 const statuses:InitiativeStatus[]=["Planejada","Em andamento","Concluída"];
-const blank:Initiative={id:"",title:"",processId:demoProcesses[0]?.id??"",owner:"",status:"Planejada",progress:0,impact:"Médio"};
+const blank:Initiative={id:"",title:"",processId:"",owner:"",status:"Planejada",progress:0,impact:"Médio"};
 export default function Initiatives(){
  const {initiatives:records,setInitiatives:setRecords,processes:demoProcesses,getProcessName}=useDemoOperations();const [query,setQuery]=useState("");const [filter,setFilter]=useState("Todos");const [editing,setEditing]=useState<string|null>(null);const [form,setForm]=useState<Initiative>(blank);
  const filtered=useMemo(()=>records.filter(i=>(filter==="Todos"||i.status===filter)&&[i.title,i.owner,i.id].some(v=>v.toLowerCase().includes(query.toLowerCase()))),[records,query,filter]);
  const processName=getProcessName;
- function open(item?:Initiative){setEditing(item?.id??"new");setForm(item?{...item}:{...blank,id:`IN-${String(Date.now()).slice(-6)}`});}
+ function open(item?:Initiative){setEditing(item?.id??"new");setForm(item?{...item}:{...blank,processId:demoProcesses[0]?.id??"",id:`IN-${String(Date.now()).slice(-6)}`});}
  function save(e:React.FormEvent){e.preventDefault();const clean={...form,title:form.title.trim(),owner:form.owner.trim(),progress:Math.min(100,Math.max(0,form.progress))};if(!clean.title||!clean.owner||!clean.processId)return;setRecords(old=>editing==="new"?[...old,clean]:old.map(i=>i.id===editing?clean:i));setEditing(null);}
  function remove(id:string){if(window.confirm("Excluir esta iniciativa da demonstração?"))setRecords(old=>old.filter(i=>i.id!==id));}
  return <section><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="eyebrow">Portfólio de transformação</p><h2 className="mt-2 text-3xl font-bold">Gestão de iniciativas</h2><p className="muted mt-2">Planeje, acompanhe e atualize ações de melhoria.</p></div><button onClick={()=>open()} className="flex items-center gap-2 rounded-xl bg-teal-400 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-teal-300"><Plus size={17}/> Nova iniciativa</button></div>
