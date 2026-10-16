@@ -17,10 +17,8 @@ class InitiativeApiTests(unittest.TestCase):
     def url(self): return f"/v1/organizations/{TENANT}/initiatives"
 
     def test_missing_token(self):
-        with patch("app.initiatives_api.identity_from_header",side_effect=ValueError("missing")):
-            # identity helper rejects invalid bearer credentials in real service.
-            with self.assertRaises(ValueError):
-                client.get(self.url())
+        with patch("app.process_api.verify_access_token",side_effect=ValueError("missing")):
+            self.assertEqual(client.get(self.url()).status_code,401)
 
     def test_invalid_tenant(self):
         self.assertEqual(client.get("/v1/organizations/not-a-uuid/initiatives").status_code,422)
