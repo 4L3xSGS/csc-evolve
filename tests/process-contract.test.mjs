@@ -20,3 +20,12 @@ test("tenant path must use strict UUID format", () => {
   assert.match(adapter, /\{8\}/);
   assert.match(adapter, /\{12\}/);
 });
+
+test("malformed API configuration and response fail closed", () => {
+  assert.match(adapter, /new URL\(base\)/);
+  assert.match(adapter, /Invalid EVOLVE API base URL/);
+  assert.match(adapter, /\["http:", "https:"\]\.includes\(baseUrl\.protocol\)/);
+  assert.match(adapter, /response\.json\(\)/);
+  assert.match(adapter, /catch \{/);
+  assert.match(adapter, /new EvolveApiError\(502, "Invalid EVOLVE API response"\)/);
+});
