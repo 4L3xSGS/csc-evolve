@@ -19,4 +19,5 @@ jobs:
       - run: node --test tests/design-system.test.mjs
       - run: npm run test:auth
       - run: npm run test:contract
+      - run: npm run test:monitor
       - run: npm run build
