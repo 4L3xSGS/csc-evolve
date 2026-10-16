@@ -1,6 +1,6 @@
 """Protected inventory endpoints. No unauthenticated fallback."""
 from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 import jwt
 import psycopg
 from .identity import verify_access_token, IdentityConfigurationError, validate_tenant_id
@@ -72,6 +72,7 @@ def create_process(tenant_id: str, payload: ProcessCreate,
         fail_closed(exc)
 
 class ProcessUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     """Explicit editable fields; no tenant, owner or status mutation."""
     name: str | None = Field(default=None, min_length=2, max_length=200)
     objective: str | None = Field(default=None, max_length=2000)
