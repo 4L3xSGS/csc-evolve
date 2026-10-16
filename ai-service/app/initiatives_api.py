@@ -91,3 +91,32 @@ def update_initiative(tenant_id: str, initiative_id: str, payload: InitiativeUpd
         raise
     except Exception as exc:
         fail_closed(exc)
+
+@router.post("/{initiative_id}/approve")
+def approve_initiative(tenant_id: str, initiative_id: str,
+                       authorization: str | None = Header(default=None)):
+    """Only authorized approvers other than the proposer may approve."""
+    tenant = tenant_or_422(tenant_id)
+    initiative = tenant_or_422(initiative_id)
+    identity = identity_from_header(authorization)
+    try:
+        with tenant_session(identity, tenant, Action.INITIATIVE_APPROVE) as (conn, principal):
+            row = conn.execute(
+                "UPDATE evolve.initiatives SET status='approved',approved_by=%s,approved_at=now() "
+                "WHERE tenant_id=%s AND id=%s::uuid AND status='proposed' "
+                "AND owner_subject_id IS NOT NULL AND owner_subject_id <> %s "
+                "RETURNING id::text,status,approved_by",
+                (principal.subject_id,tenant,initiative,principal.subject_id),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=409, detail="Initiative cannot be approved")
+            conn.execute(
+                "INSERT INTO evolve.audit_events (tenant_id,actor_subject_id,action,entity_type,entity_id) "
+                "VALUES (%s,%s,'initiative.approved','initiative',%s::uuid)",
+                (tenant,principal.subject_id,initiative),
+            )
+            return dict(zip(("id","status","approved_by"),row))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        fail_closed(exc)
