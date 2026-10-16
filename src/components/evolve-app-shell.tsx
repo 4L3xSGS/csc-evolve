@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 const links=[
  {label:"Home",href:"/",icon:House},
+ {label:"Metodologia EVOLVE",href:"/metodologia",icon:BookOpen},
  {label:"Assess",href:"/jornada/assess",icon:Compass},
  {label:"Execute",href:"/jornada/execute",icon:Workflow},
  {label:"Monitor",href:"/jornada/monitor",icon:BarChart3},
