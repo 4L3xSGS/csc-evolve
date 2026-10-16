@@ -1,1 +1,2 @@
-import { OperationsShell } from "@/components/operations-shell";export default function Layout({children}:{children:React.ReactNode}){return <OperationsShell>{children}</OperationsShell>}
+import { DemoOperationsProvider } from "@/components/demo-operations-provider";
+import { OperationsShell } from "@/components/operations-shell";export default function Layout({children}:{children:React.ReactNode}){return <DemoOperationsProvider><OperationsShell>{children}</OperationsShell></DemoOperationsProvider>}
