@@ -16,5 +16,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:navigation
+      - run: node --test tests/design-system.test.mjs
       - run: npm run test:auth
       - run: npm run build
