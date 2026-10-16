@@ -42,6 +42,38 @@ class InitiativeApiTests(unittest.TestCase):
         self.assertEqual(conn.execute.call_count,2)
         self.assertIn("initiative.created",conn.execute.call_args_list[1].args[0])
 
+    def test_patch_rejects_immutable_fields_and_empty(self):
+        url=f"{self.url()}/{INITIATIVE}"
+        self.assertEqual(client.patch(url,json={}).status_code,422)
+        self.assertEqual(client.patch(url,json={"status":"approved"}).status_code,422)
+        self.assertEqual(client.patch(url,json={"title":None}).status_code,422)
+
+    def test_patch_audits_success(self):
+        conn=MagicMock()
+        conn.execute.side_effect=[
+            MagicMock(fetchone=lambda:(INITIATIVE,PROCESS,"Improved","proposed",None)),
+            MagicMock(),
+        ]
+        @contextmanager
+        def session(*args):
+            yield conn, MagicMock(subject_id="user")
+        with patch("app.initiatives_api.identity_from_header",return_value=Identity("user")),patch("app.initiatives_api.tenant_session",side_effect=session):
+            result=client.patch(f"{self.url()}/{INITIATIVE}",json={"title":"Improved"},headers={"Authorization":"Bearer verified"})
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(conn.execute.call_count,2)
+        self.assertIn("initiative.updated",conn.execute.call_args_list[1].args[0])
+
+    def test_patch_missing_or_non_proposed_no_audit(self):
+        conn=MagicMock()
+        conn.execute.return_value.fetchone.return_value=None
+        @contextmanager
+        def session(*args):
+            yield conn, MagicMock(subject_id="user")
+        with patch("app.initiatives_api.identity_from_header",return_value=Identity("user")),patch("app.initiatives_api.tenant_session",side_effect=session):
+            result=client.patch(f"{self.url()}/{INITIATIVE}",json={"title":"Improved"},headers={"Authorization":"Bearer verified"})
+        self.assertEqual(result.status_code,404)
+        self.assertEqual(conn.execute.call_count,1)
+
     def test_missing_process_no_audit(self):
         conn=MagicMock()
         conn.execute.return_value.fetchone.return_value=None
