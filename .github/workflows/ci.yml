@@ -21,4 +21,5 @@ jobs:
       - run: npm run test:contract
       - run: npm run test:monitor
       - run: npm run test:capabilities
+      - run: PYTHONPATH=ai-service python -m unittest ai-service/test_staging_preflight.py -v
       - run: npm run build
