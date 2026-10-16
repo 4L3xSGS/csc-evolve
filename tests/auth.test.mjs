@@ -25,3 +25,10 @@ test("real-data gate is not bypassed by Auth0 login", () => {
   const real = read("src/app/operacoes/real/page.tsx");
   assert.match(real, /requireStagingAccess/);
 });
+
+test("workspace page independently rejects missing authenticated subject", () => {
+  const page = read("src/app/workspace/page.tsx");
+  assert.match(page, /await auth0\.getSession\(\)/);
+  assert.match(page, /if \(!session\?\.user\?\.sub\) redirect\("\/auth\/login"\)/);
+  assert.match(page, /autorização por organização e o acesso a dados reais permanecem desabilitados/);
+});
