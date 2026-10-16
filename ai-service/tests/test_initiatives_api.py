@@ -141,3 +141,38 @@ class InitiativeApiTests(unittest.TestCase):
         self.assertEqual(result.status_code,200)
         self.assertEqual(conn.execute.call_count,2)
         self.assertIn("initiative.started",conn.execute.call_args_list[1].args[0])
+
+    def test_completion_requires_authentication(self):
+        with patch("app.process_api.verify_access_token",side_effect=ValueError("missing")):
+            response=client.post(f"{self.url()}/{INITIATIVE}/complete",json={"realized_benefit":"100"})
+        self.assertEqual(response.status_code,401)
+
+    def test_completion_validates_benefit(self):
+        url=f"{self.url()}/{INITIATIVE}/complete"
+        self.assertEqual(client.post(url,json={"realized_benefit":-1}).status_code,422)
+        self.assertEqual(client.post(url,json={}).status_code,422)
+        self.assertEqual(client.post(url,json={"realized_benefit":0,"status":"completed"}).status_code,422)
+
+    def test_completion_invalid_transition_no_audit(self):
+        conn=MagicMock()
+        conn.execute.return_value.fetchone.return_value=None
+        @contextmanager
+        def session(*args):
+            yield conn, MagicMock(subject_id="executor")
+        with patch("app.initiatives_api.identity_from_header",return_value=Identity("executor")),patch("app.initiatives_api.tenant_session",side_effect=session):
+            response=client.post(f"{self.url()}/{INITIATIVE}/complete",json={"realized_benefit":"100"},headers={"Authorization":"Bearer verified"})
+        self.assertEqual(response.status_code,409)
+        self.assertEqual(conn.execute.call_count,1)
+
+    def test_completion_audit(self):
+        conn=MagicMock()
+        conn.execute.side_effect=[MagicMock(fetchone=lambda:(INITIATIVE,"completed",200,150)),MagicMock()]
+        @contextmanager
+        def session(*args):
+            yield conn, MagicMock(subject_id="executor")
+        with patch("app.initiatives_api.identity_from_header",return_value=Identity("executor")),patch("app.initiatives_api.tenant_session",side_effect=session):
+            response=client.post(f"{self.url()}/{INITIATIVE}/complete",json={"realized_benefit":"150"},headers={"Authorization":"Bearer verified"})
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.json()["status"],"completed")
+        self.assertEqual(conn.execute.call_count,2)
+        self.assertIn("initiative.completed",conn.execute.call_args_list[1].args[0])
