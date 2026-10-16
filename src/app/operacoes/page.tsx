@@ -1,7 +1,10 @@
+"use client";
 import Link from "next/link";
 import { ArrowUpRight, Activity, CheckCircle2, CircleGauge, Layers3, TrendingUp, Workflow } from "lucide-react";
-import { demoInitiatives, demoProcesses, getProcessName } from "@/lib/operations";
+import { useDemoOperations } from "@/components/demo-operations-provider";
 
+export default function Operations(){
+const {processes:demoProcesses,initiatives:demoInitiatives,getProcessName}=useDemoOperations();
 const active=demoInitiatives.filter(i=>i.status==="Em andamento").length;
 const completed=demoInitiatives.filter(i=>i.status==="Concluída").length;
 const average=demoProcesses.length?demoProcesses.reduce((sum,p)=>sum+p.maturity,0)/demoProcesses.length:0;
@@ -18,7 +21,6 @@ const statusCounts=[
  {name:"Planejadas",count:demoInitiatives.filter(i=>i.status==="Planejada").length,color:"bg-amber-400"}
 ];
 const processStatusColor:Record<string,string>={"Monitorado":"bg-emerald-400/15 text-emerald-200","Em transformação":"bg-sky-400/15 text-sky-200","Em diagnóstico":"bg-amber-400/15 text-amber-200","Mapeado":"bg-white/10 text-slate-200"};
-export default function Operations(){
 return <div className="space-y-7">
  <section className="relative overflow-hidden rounded-3xl border border-cyan-300/15 bg-gradient-to-r from-[#092332] via-[#102c3d] to-[#163b47] p-7 md:p-10">
   <div className="pointer-events-none absolute -right-12 -top-24 h-72 w-72 rounded-full bg-teal-400/10 blur-3xl"/>
@@ -38,6 +40,6 @@ return <div className="space-y-7">
   <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#142234]"><div className="flex items-center justify-between gap-3 p-6"><h3 className="text-lg font-bold">Processos em destaque</h3><Link href="/operacoes/processos" className="flex items-center gap-1 text-xs text-teal-300 hover:underline">Ver todos <ArrowUpRight size={15}/></Link></div><div className="overflow-x-auto"><table className="w-full min-w-[510px] text-left text-xs"><thead className="bg-white/5 text-slate-400"><tr><th className="px-5 py-3">Processo</th><th className="px-4 py-3">Área</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Maturidade</th></tr></thead><tbody>{demoProcesses.map(p=><tr key={p.id} className="border-t border-white/5"><td className="px-5 py-4 font-medium">{p.name}</td><td className="px-4 py-4 text-slate-300">{p.area}</td><td className="px-4 py-4"><span className={`whitespace-nowrap rounded-full px-2.5 py-1 ${processStatusColor[p.status]}`}>{p.status}</span></td><td className="px-4 py-4">{p.maturity}/3</td></tr>)}</tbody></table></div></section>
   <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#142234]"><div className="flex items-center justify-between gap-3 p-6"><h3 className="text-lg font-bold">Iniciativas recentes</h3><Link href="/operacoes/iniciativas" className="flex items-center gap-1 text-xs text-teal-300 hover:underline">Ver todas <ArrowUpRight size={15}/></Link></div><div className="overflow-x-auto"><table className="w-full min-w-[540px] text-left text-xs"><thead className="bg-white/5 text-slate-400"><tr><th className="px-5 py-3">Iniciativa</th><th className="px-4 py-3">Processo</th><th className="px-4 py-3">Progresso</th><th className="px-4 py-3">Status</th></tr></thead><tbody>{demoInitiatives.map(i=><tr key={i.id} className="border-t border-white/5"><td className="px-5 py-4 font-medium">{i.title}</td><td className="px-4 py-4 text-slate-300">{getProcessName(i.processId)}</td><td className="px-4 py-4"><div className="flex items-center gap-2"><div className="h-2 w-16 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-teal-400" style={{width:`${i.progress}%`}}/></div><span>{i.progress}%</span></div></td><td className="px-4 py-4">{i.status}</td></tr>)}</tbody></table></div></section>
  </div>
- <p className="flex items-center gap-2 text-xs text-slate-400"><Workflow size={15}/> Protótipo operacional: dados estáticos, sem autenticação nem persistência.</p>
+ <p className="flex items-center gap-2 text-xs text-slate-400"><Workflow size={15}/> Protótipo demonstrativo: dados compartilhados durante a navegação, sem autenticação nem persistência.</p>
 </div>
 }
