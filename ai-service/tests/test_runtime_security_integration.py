@@ -67,6 +67,60 @@ class RuntimeSecurityIntegrationTests(unittest.TestCase):
                     conn.execute("REVOKE USAGE ON SCHEMA evolve FROM evolve_ci_rls")
                     conn.execute("DROP ROLE IF EXISTS evolve_ci_rls")
 
+
+    def test_rls_isolates_processes_and_memberships_across_tenants(self):
+        """A non-owner role must not see or mutate another tenant's records."""
+        with psycopg.connect(os.environ["EVOLVE_TEST_DATABASE_URL"]) as conn:
+            with conn.transaction():
+                tenant_a, tenant_b = uuid4(), uuid4()
+                process_a, process_b = uuid4(), uuid4()
+                conn.execute(
+                    "INSERT INTO evolve.organizations (id,legal_name) VALUES (%s,%s),(%s,%s)",
+                    (tenant_a, "EVOLVE RLS Process A", tenant_b, "EVOLVE RLS Process B"),
+                )
+                conn.execute(
+                    "INSERT INTO evolve.processes (id,tenant_id,code,name,kind) "
+                    "VALUES (%s,%s,'A','Process A','process'),(%s,%s,'B','Process B','process')",
+                    (process_a, tenant_a, process_b, tenant_b),
+                )
+                conn.execute(
+                    "INSERT INTO evolve.memberships (tenant_id,subject_id,role) "
+                    "VALUES (%s,'subject-a','analyst'),(%s,'subject-b','admin')",
+                    (tenant_a, tenant_b),
+                )
+                conn.execute("CREATE ROLE evolve_ci_scope NOLOGIN NOSUPERUSER NOBYPASSRLS")
+                conn.execute("GRANT USAGE ON SCHEMA evolve TO evolve_ci_scope")
+                conn.execute("GRANT SELECT, UPDATE ON evolve.processes TO evolve_ci_scope")
+                conn.execute("GRANT SELECT ON evolve.memberships TO evolve_ci_scope")
+                try:
+                    conn.execute("SET LOCAL ROLE evolve_ci_scope")
+                    conn.execute("SELECT set_config('evolve.tenant_id', %s, true)", (str(tenant_a),))
+                    visible_processes = conn.execute(
+                        "SELECT id FROM evolve.processes WHERE id IN (%s,%s) ORDER BY id",
+                        (process_a, process_b),
+                    ).fetchall()
+                    self.assertEqual(visible_processes, [(process_a,)])
+                    visible_memberships = conn.execute(
+                        "SELECT subject_id FROM evolve.memberships ORDER BY subject_id"
+                    ).fetchall()
+                    self.assertEqual(visible_memberships, [("subject-a",)])
+                    blocked_update = conn.execute(
+                        "UPDATE evolve.processes SET name='unauthorized' "
+                        "WHERE id=%s RETURNING id", (process_b,)
+                    ).fetchall()
+                    self.assertEqual(blocked_update, [])
+                    conn.execute("RESET ROLE")
+                    self.assertEqual(
+                        conn.execute("SELECT name FROM evolve.processes WHERE id=%s", (process_b,)).fetchone(),
+                        ("Process B",),
+                    )
+                finally:
+                    conn.execute("RESET ROLE")
+                    conn.execute("REVOKE SELECT ON evolve.memberships FROM evolve_ci_scope")
+                    conn.execute("REVOKE SELECT, UPDATE ON evolve.processes FROM evolve_ci_scope")
+                    conn.execute("REVOKE USAGE ON SCHEMA evolve FROM evolve_ci_scope")
+                    conn.execute("DROP ROLE IF EXISTS evolve_ci_scope")
+
     def test_rls_context_defaults_to_null(self):
         with psycopg.connect(os.environ["EVOLVE_TEST_DATABASE_URL"]) as conn:
             # Missing tenant context must not resolve to an arbitrary tenant.
