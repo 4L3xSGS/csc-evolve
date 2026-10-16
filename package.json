@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:navigation": "node --test tests/navigation.test.mjs",
     "test:auth": "node --test tests/auth.test.mjs",
-    "test:contract": "node --test tests/process-contract.test.mjs"
+    "test:contract": "node --test tests/process-contract.test.mjs",
+    "test:monitor": "node --test tests/monitor-contract.test.mjs"
   },
   "dependencies": {
     "next": "^15.5.0",
