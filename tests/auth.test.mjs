@@ -5,6 +5,10 @@ const read = path => readFileSync(path, "utf8");
 test("SDK v4 middleware mounts secure auth routes", () => {
   const middleware = read("src/middleware.ts");
   assert.match(middleware, /auth0\.middleware\(request\)/);
+  assert.match(middleware, /if \(!isAuth0Configured\(\)\)/);
+  assert.match(middleware, /NextResponse\.next\(\)/);
+  assert.match(middleware, /status: 503/);
+  assert.match(middleware, /await import\("@\/lib\/auth0"\)/);
   assert.match(middleware, /_next\/static/);
   assert.doesNotMatch(middleware, /handleAuth|withPageAuthRequired/);
 });
