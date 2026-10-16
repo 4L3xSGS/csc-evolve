@@ -24,7 +24,7 @@ test("Monitor adapter enforces production HTTPS and strict tenant identifier", (
 
 test("Monitor monetary contract matches FastAPI Decimal JSON encoding", () => {
   const backend = readFileSync("ai-service/app/monitor_api.py", "utf8");
-  assert.match(backend, /COALESCE\\(SUM\\(expected_benefit\\),0\\)/);
-  assert.match(backend, /COALESCE\\(SUM\\(realized_benefit\\)/);
-  assert.match(contract, /isDecimalAmount\\(record\\[key\\]\\)/);
+  assert.ok(backend.includes("COALESCE(SUM(expected_benefit),0)"));
+  assert.ok(backend.includes("COALESCE(SUM(realized_benefit)"));
+  assert.ok(contract.includes("isDecimalAmount(record[key])"));
 });
