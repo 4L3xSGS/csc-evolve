@@ -6,7 +6,7 @@ const adapter = readFileSync("src/lib/monitor-api.ts", "utf8");
 
 test("Monitor summary validates counts, benefits and consistency", () => {
   assert.match(contract, /Number\.isSafeInteger/);
-  assert.match(contract, /Number\.isFinite/);
+  assert.match(contract, /isDecimalAmount/);
   assert.match(contract, /reduce\(\(sum, key\)/);
 });
 test("Monitor adapter is server-only and requires trusted token", () => {
