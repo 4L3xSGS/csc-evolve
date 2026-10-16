@@ -148,3 +148,34 @@ def start_initiative(tenant_id: str, initiative_id: str,
         raise
     except Exception as exc:
         fail_closed(exc)
+
+class InitiativeCompletion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    realized_benefit: Decimal = Field(ge=0)
+
+@router.post("/{initiative_id}/complete")
+def complete_initiative(tenant_id: str, initiative_id: str, payload: InitiativeCompletion,
+                        authorization: str | None = Header(default=None)):
+    tenant = tenant_or_422(tenant_id)
+    initiative = tenant_or_422(initiative_id)
+    identity = identity_from_header(authorization)
+    try:
+        with tenant_session(identity, tenant, Action.INITIATIVE_EXECUTE) as (conn, principal):
+            row = conn.execute(
+                "UPDATE evolve.initiatives SET status='completed',realized_benefit=%s "
+                "WHERE tenant_id=%s AND id=%s::uuid AND status='in_progress' "
+                "RETURNING id::text,status,expected_benefit,realized_benefit",
+                (payload.realized_benefit,tenant,initiative),
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=409, detail="Only in-progress initiatives may complete")
+            conn.execute(
+                "INSERT INTO evolve.audit_events (tenant_id,actor_subject_id,action,entity_type,entity_id) "
+                "VALUES (%s,%s,'initiative.completed','initiative',%s::uuid)",
+                (tenant,principal.subject_id,initiative),
+            )
+            return dict(zip(("id","status","expected_benefit","realized_benefit"),row))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        fail_closed(exc)
