@@ -113,3 +113,31 @@ class InitiativeApiTests(unittest.TestCase):
         self.assertEqual(result.status_code,200)
         self.assertEqual(conn.execute.call_count,2)
         self.assertIn("initiative.approved",conn.execute.call_args_list[1].args[0])
+
+    def test_start_requires_identity(self):
+        with patch("app.process_api.verify_access_token",side_effect=ValueError("missing")):
+            result=client.post(f"{self.url()}/{INITIATIVE}/start")
+        self.assertEqual(result.status_code,401)
+
+    def test_start_rejects_invalid_transition_without_audit(self):
+        conn=MagicMock()
+        conn.execute.return_value.fetchone.return_value=None
+        @contextmanager
+        def session(*args):
+            yield conn, MagicMock(subject_id="executor")
+        with patch("app.initiatives_api.identity_from_header",return_value=Identity("executor")),patch("app.initiatives_api.tenant_session",side_effect=session):
+            result=client.post(f"{self.url()}/{INITIATIVE}/start",headers={"Authorization":"Bearer verified"})
+        self.assertEqual(result.status_code,409)
+        self.assertEqual(conn.execute.call_count,1)
+
+    def test_start_audited(self):
+        conn=MagicMock()
+        conn.execute.side_effect=[MagicMock(fetchone=lambda:(INITIATIVE,"in_progress")),MagicMock()]
+        @contextmanager
+        def session(*args):
+            yield conn, MagicMock(subject_id="executor")
+        with patch("app.initiatives_api.identity_from_header",return_value=Identity("executor")),patch("app.initiatives_api.tenant_session",side_effect=session):
+            result=client.post(f"{self.url()}/{INITIATIVE}/start",headers={"Authorization":"Bearer verified"})
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(conn.execute.call_count,2)
+        self.assertIn("initiative.started",conn.execute.call_args_list[1].args[0])
