@@ -56,3 +56,38 @@ def create_initiative(tenant_id: str, payload: InitiativeCreate,
         raise
     except Exception as exc:
         fail_closed(exc)
+
+class InitiativeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str | None = Field(default=None, min_length=2, max_length=200)
+    expected_benefit: Decimal | None = Field(default=None, ge=0)
+
+@router.patch("/{initiative_id}")
+def update_initiative(tenant_id: str, initiative_id: str, payload: InitiativeUpdate,
+                      authorization: str | None = Header(default=None)):
+    tenant = tenant_or_422(tenant_id)
+    initiative = tenant_or_422(initiative_id)
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes or any(value is None for value in changes.values()):
+        raise HTTPException(status_code=422, detail="Provide non-null editable fields")
+    identity = identity_from_header(authorization)
+    try:
+        with tenant_session(identity, tenant, Action.INITIATIVE_CREATE) as (conn, principal):
+            assignments = ", ".join(f"{field} = %s" for field in changes)
+            row = conn.execute(
+                f"UPDATE evolve.initiatives SET {assignments} WHERE tenant_id=%s AND id=%s::uuid "
+                "AND status='proposed' RETURNING id::text,process_id::text,title,status,expected_benefit",
+                [*changes.values(), tenant, initiative],
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=404, detail="Proposed initiative not found")
+            conn.execute(
+                "INSERT INTO evolve.audit_events (tenant_id,actor_subject_id,action,entity_type,entity_id) "
+                "VALUES (%s,%s,'initiative.updated','initiative',%s::uuid)",
+                (tenant,principal.subject_id,initiative),
+            )
+            return dict(zip(("id","process_id","title","status","expected_benefit"),row))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        fail_closed(exc)
