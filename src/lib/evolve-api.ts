@@ -21,13 +21,19 @@ export async function fetchOrganizationProcesses(
 ): Promise<ProcessApiResponse> {
   const base = process.env.EVOLVE_API_BASE_URL;
   if (!base) throw new EvolveApiError(503, "EVOLVE API is not configured");
-  if (!/^https:\/\//.test(base) && process.env.NODE_ENV === "production")
-    throw new EvolveApiError(503, "EVOLVE API must use HTTPS");
   if (!/^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/.test(tenantId))
     throw new EvolveApiError(422, "Invalid organization identifier");
   if (!accessToken) throw new EvolveApiError(401, "Missing verified access token");
-  const baseUrl = new URL(base);
-  if (baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash)
+  let baseUrl: URL;
+  try {
+    baseUrl = new URL(base);
+  } catch {
+    throw new EvolveApiError(503, "Invalid EVOLVE API base URL");
+  }
+  if (process.env.NODE_ENV === "production" && baseUrl.protocol !== "https:")
+    throw new EvolveApiError(503, "EVOLVE API must use HTTPS");
+  if (!["http:", "https:"].includes(baseUrl.protocol) || baseUrl.username ||
+      baseUrl.password || baseUrl.search || baseUrl.hash)
     throw new EvolveApiError(503, "Invalid EVOLVE API base URL");
   const url = new URL(`/v1/organizations/${tenantId}/processes`, baseUrl);
   let response: Response;
@@ -41,7 +47,12 @@ export async function fetchOrganizationProcesses(
     throw new EvolveApiError(503, "EVOLVE API unavailable");
   }
   if (!response.ok) throw new EvolveApiError(response.status, "EVOLVE API request failed");
-  const data: unknown = await response.json();
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new EvolveApiError(502, "Invalid EVOLVE API response");
+  }
   if (!isProcessInventory(data))
     throw new EvolveApiError(502, "Invalid EVOLVE API response");
   return data;
