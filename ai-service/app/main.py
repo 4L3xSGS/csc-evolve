@@ -3,9 +3,11 @@ from fastapi import FastAPI, HTTPException, Header
 from .models import AgentRequest, ExecuteProposal, OptimizeProposal
 from .agents import run_execute, run_optimize
 from .process_api import router as process_router
+from .initiatives_api import router as initiatives_router
 
 app=FastAPI(title="EVOLVE AI Service",version="1.6.0")
 app.include_router(process_router)
+app.include_router(initiatives_router)
 
 def authorize(authorization: str | None):
     secret=os.getenv("EVOLVE_AI_API_KEY")
