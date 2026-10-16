@@ -6,7 +6,7 @@ const adapter = readFileSync("src/lib/monitor-api.ts", "utf8");
 
 test("Monitor summary validates counts, benefits and consistency", () => {
   assert.match(contract, /Number\.isSafeInteger/);
-  assert.match(contract, /Number\.isFinite/);
+  assert.match(contract, /isDecimalAmount/);
   assert.match(contract, /reduce\(\(sum, key\)/);
 });
 test("Monitor adapter is server-only and requires trusted token", () => {
@@ -20,4 +20,11 @@ test("Monitor adapter enforces production HTTPS and strict tenant identifier", (
   assert.match(adapter, /NODE_ENV === "production"/);
   assert.match(adapter, /Invalid organization identifier/);
   assert.match(adapter, /\{12\}/);
+});
+
+test("Monitor monetary contract matches FastAPI Decimal JSON encoding", () => {
+  const backend = readFileSync("ai-service/app/monitor_api.py", "utf8");
+  assert.ok(backend.includes("COALESCE(SUM(expected_benefit),0)"));
+  assert.ok(backend.includes("COALESCE(SUM(realized_benefit)"));
+  assert.ok(contract.includes("isDecimalAmount(record[key])"));
 });
