@@ -1,14 +1,9 @@
 /** EVOLVE v1.8 server-only integration contract. Never import from client components. */
 import "server-only";
+import { isProcessInventory, type ProcessInventory, type ProcessItem } from "@/lib/process-contract";
 
-export type ProcessApiItem = {
-  id: string;
-  code: string;
-  name: string;
-  kind: "macroprocess" | "process" | "subprocess";
-  status: string;
-};
-export type ProcessApiResponse = { items: ProcessApiItem[] };
+export type ProcessApiItem = ProcessItem;
+export type ProcessApiResponse = ProcessInventory;
 
 export class EvolveApiError extends Error {
   constructor(public readonly status: number, message: string) {
@@ -47,15 +42,7 @@ export async function fetchOrganizationProcesses(
   }
   if (!response.ok) throw new EvolveApiError(response.status, "EVOLVE API request failed");
   const data: unknown = await response.json();
-  if (!data || typeof data !== "object" || !("items" in data) || !Array.isArray(data.items))
+  if (!isProcessInventory(data))
     throw new EvolveApiError(502, "Invalid EVOLVE API response");
-  const items = data.items as unknown[];
-  if (!items.every(item => item && typeof item === "object" &&
-    typeof (item as ProcessApiItem).id === "string" &&
-    typeof (item as ProcessApiItem).code === "string" &&
-    typeof (item as ProcessApiItem).name === "string" &&
-    ["macroprocess", "process", "subprocess"].includes((item as ProcessApiItem).kind) &&
-    typeof (item as ProcessApiItem).status === "string"))
-    throw new EvolveApiError(502, "Invalid process inventory item");
-  return { items: items as ProcessApiItem[] };
+  return data;
 }
