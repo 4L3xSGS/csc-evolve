@@ -1,6 +1,6 @@
 """Protected inventory endpoints. No unauthenticated fallback."""
 from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 import jwt
 import psycopg
 from .identity import verify_access_token, IdentityConfigurationError, validate_tenant_id
@@ -68,5 +68,43 @@ def create_process(tenant_id: str, payload: ProcessCreate,
             return dict(zip(("id", "code", "name", "kind", "status"), row))
     except psycopg.errors.UniqueViolation as exc:
         raise HTTPException(status_code=409, detail="Process code already exists") from exc
+    except Exception as exc:
+        fail_closed(exc)
+
+class ProcessUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    """Explicit editable fields; no tenant, owner or status mutation."""
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    objective: str | None = Field(default=None, max_length=2000)
+
+@router.patch("/{process_id}")
+def update_process(tenant_id: str, process_id: str, payload: ProcessUpdate,
+                   authorization: str | None = Header(default=None)):
+    tenant = tenant_or_422(tenant_id)
+    process = tenant_or_422(process_id)
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes or any(value is None for value in changes.values()):
+        raise HTTPException(status_code=422, detail="Provide non-null editable fields")
+    identity = identity_from_header(authorization)
+    try:
+        with tenant_session(identity, tenant, Action.EDIT_PROCESS) as (conn, principal):
+            # Field names are fixed server-side, never interpolated from arbitrary user input.
+            assignments = ", ".join(f"{field} = %s" for field in changes)
+            values = [*changes.values(), tenant, process]
+            row = conn.execute(
+                f"UPDATE evolve.processes SET {assignments} WHERE tenant_id = %s AND id = %s::uuid "
+                "RETURNING id::text, code, name, kind, status",
+                values,
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=404, detail="Process not found")
+            conn.execute(
+                "INSERT INTO evolve.audit_events (tenant_id,actor_subject_id,action,entity_type,entity_id) "
+                "VALUES (%s,%s,'process.updated','process',%s::uuid)",
+                (tenant, principal.subject_id, process),
+            )
+            return dict(zip(("id", "code", "name", "kind", "status"), row))
+    except HTTPException:
+        raise
     except Exception as exc:
         fail_closed(exc)
