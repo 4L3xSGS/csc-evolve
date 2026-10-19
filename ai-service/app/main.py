@@ -6,12 +6,14 @@ from .process_api import router as process_router
 from .initiatives_api import router as initiatives_router
 from .monitor_api import router as monitor_router
 from .organization_access_api import router as organization_access_router
+from .organization_discovery_api import router as organization_discovery_router
 
 app=FastAPI(title="EVOLVE AI Service",version="1.6.0")
 app.include_router(process_router)
 app.include_router(initiatives_router)
 app.include_router(monitor_router)
 app.include_router(organization_access_router)
+app.include_router(organization_discovery_router)
 
 def authorize(authorization: str | None):
     secret=os.getenv("EVOLVE_AI_API_KEY")
