@@ -7,7 +7,7 @@ export interface ReviewRepository {
   create(record: StoredReview): Promise<void>;
   find(id: string, tenantId: string): Promise<StoredReview | undefined>;
   /** Must atomically reject changes if expected state is not pending_review. */
-  decidePending(id: string, tenantId: string, decision: ApprovalDecision, proposerId: string): Promise<StoredReview>;
+  decidePending(id: string, tenantId: string, decision: ApprovalDecision, reviewerId: string): Promise<StoredReview>;
 }
 function requirePermission(principal: VerifiedPrincipal, permission: string): void {
   if (!principal.tenantId || !principal.userId || !principal.permissions.includes(permission)) throw new Error("Access denied");
