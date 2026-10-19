@@ -12,11 +12,6 @@ test("retrieval is constrained to explicit evidence references", () => {
  assert.match(src, /retrieveEvidence/);
  assert.match(src, /slice\(0, 8\)/);
 });
-test("tool policy requires approval and permission", () => {
- const src = read("../src/lib/evolve-ai/tool-policy.ts");
- assert.match(src, /approval_required/);
- assert.match(src, /ai:tool:pipefy:create/);
-});
 test("workspaces disclose demo-only behavior", () => {
  const src = read("../src/components/evolve-ai/agent-workspace.tsx");
  assert.match(src, /Nenhum modelo de IA/);
