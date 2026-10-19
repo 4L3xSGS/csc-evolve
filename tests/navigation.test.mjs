@@ -22,7 +22,10 @@ test("planned features are visibly disabled, not deceptive links", () => {
   assert.match(home, /planned\.map/);
   assert.match(home, /Em breve/);
   assert.doesNotMatch(home, /label:"Configurações",href:/);
-  assert.doesNotMatch(home, /label:"Agentes de IA",href:/);
+  assert.match(home, /label:"Agentes de IA",href:"\/agentes"/);
+  assert.match(home, /label:"Biblioteca",href:"\/biblioteca"/);
+  assert.ok(existsSync(join(root, "src/app/agentes/page.tsx")));
+  assert.ok(existsSync(join(root, "src/app/biblioteca/page.tsx")));
 });
 test("search entry opens a real searchable process catalog", () => {
   assert.match(home, /href="\/operacoes\/processos" className="evolve-toolbar-search"/);
