@@ -52,6 +52,7 @@ class RuntimeSecurityIntegrationTests(unittest.TestCase):
                 conn.execute("CREATE ROLE evolve_ci_rls NOLOGIN NOSUPERUSER NOBYPASSRLS")
                 conn.execute("GRANT USAGE ON SCHEMA evolve TO evolve_ci_rls")
                 conn.execute("GRANT SELECT ON evolve.organizations TO evolve_ci_rls")
+                conn.execute("GRANT SELECT ON evolve.memberships TO evolve_ci_rls")
                 try:
                     conn.execute("SET LOCAL ROLE evolve_ci_rls")
                     conn.execute("SELECT set_config('evolve.tenant_id', %s, true)", (str(tenant_a),))
@@ -63,6 +64,7 @@ class RuntimeSecurityIntegrationTests(unittest.TestCase):
                     conn.execute("RESET ROLE")
                 finally:
                     conn.execute("RESET ROLE")
+                    conn.execute("REVOKE SELECT ON evolve.memberships FROM evolve_ci_rls")
                     conn.execute("REVOKE SELECT ON evolve.organizations FROM evolve_ci_rls")
                     conn.execute("REVOKE USAGE ON SCHEMA evolve FROM evolve_ci_rls")
                     conn.execute("DROP ROLE IF EXISTS evolve_ci_rls")
