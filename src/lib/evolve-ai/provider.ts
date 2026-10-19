@@ -4,7 +4,7 @@ export class MockModelProvider implements ModelProvider {
   readonly name = "mock";
   async generate(messages: readonly ModelMessage[]): Promise<string> {
     const objective = messages.findLast(message => message.role === "user")?.content ?? "";
-    return JSON.stringify({ summary: "Simulação controlada, sem consulta a modelo externo.", proposedNextStep: objective.slice(0, 180) });
+    return JSON.stringify({ summary: "Simulação controlada, sem consulta a modelo externo.", actions: [objective.slice(0, 180)], assumptions: ["Sem dados operacionais verificados."] });
   }
 }
 /** Server-side only. Requires explicit opt-in; do not expose API keys to browser bundles. */
