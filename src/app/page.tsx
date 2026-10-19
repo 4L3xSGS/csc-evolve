@@ -11,8 +11,10 @@ const menu=[
  {label:"Processos",href:"/operacoes/processos",icon:Gauge},
  {label:"Iniciativas",href:"/operacoes/iniciativas",icon:BookOpen},
  {label:"Painel executivo",href:"/operacoes",icon:Sparkles},
+ {label:"Biblioteca",href:"/biblioteca",icon:BookOpen},
+ {label:"Agentes de IA",href:"/agentes",icon:Bot},
 ];
-const planned=[{label:"Biblioteca",icon:BookOpen},{label:"Agentes de IA",icon:Bot},{label:"Configurações",icon:Settings2}];
+const planned=[{label:"Configurações",icon:Settings2}];
 const stages=[
  {name:"Assess",subtitle:"Diagnóstico e definição de oportunidades",icon:Compass,href:"/jornada/assess",tone:"assess",ai:false},
  {name:"Execute",subtitle:"Desenho e execução de soluções",icon:Bot,href:"/jornada/execute",tone:"execute",ai:true},
@@ -28,7 +30,7 @@ export default function Home(){return <main className="evolve-shell">
   <section className="evolve-hero"><div className="evolve-hero-copy"><p className="evolve-kicker">EVOLVE · Transformação de processos</p><h1>Do diagnóstico<br/>à evolução contínua<br/>de processos.</h1><p>Uma jornada orientada pelo motor metodológico EVOLVE: diagnosticar, priorizar, transformar, aprender, validar e expandir com valor, evidência e controle.</p><Link href="/workspace" className="evolve-primary">Começar agora <ArrowRight size={19}/></Link></div><div className="evolve-steps" aria-label="Patamares de maturidade"><div className="evolve-step step-one"><Settings2/><strong>Automatizado</strong><span>Processos mais eficientes e padronizados</span></div><div className="evolve-step step-two"><BarChart3/><strong>Inteligente</strong><span>Decisões baseadas em dados e IA</span></div><div className="evolve-step step-three"><BrainCircuit/><strong>Autônomo</strong><span>Operações resilientes e evolução contínua</span></div></div></section>
   <section className="mx-6 my-8 rounded-2xl border border-teal-400/20 bg-teal-950/30 p-7 md:mx-10 md:p-9"><p className="text-xs font-semibold uppercase tracking-widest text-teal-300">O conceito por trás do EVOLVE</p><h2 className="mt-3 text-2xl font-bold">Mais que uma jornada. Um motor permanente de transformação.</h2><p className="mt-3 max-w-3xl text-slate-300">Seis capacidades metodológicas, quatro macrocapacidades operacionais e três patamares de evolução — conectados por governança e captura de valor.</p><Link href="/metodologia" className="mt-5 inline-flex items-center gap-2 font-semibold text-teal-300">Conhecer o motor metodológico <ArrowRight size={18}/></Link></section>
   <section className="evolve-stage-grid" aria-label="Etapas do EVOLVE">{stages.map(s=>{const Icon=s.icon;return <Link href={s.href} key={s.name} className={`evolve-stage-card ${s.tone}`}><div className="evolve-stage-visual"><Icon size={32} aria-hidden="true"/>{s.ai&&<span className="evolve-ai-tag">Com IA</span>}</div><div className="evolve-stage-body"><h2>{s.name}</h2><p>{s.subtitle}</p><span className="evolve-card-arrow"><ArrowRight size={20}/></span></div></Link>})}</section>
-  <div className="evolve-disclaimer"><ShieldCheck size={16}/> Ambiente demonstrativo com dados fictícios. Recursos de IA previstos somente em Execute e Optimize; ainda não disponíveis neste painel.</div>
+  <div className="evolve-disclaimer"><ShieldCheck size={16}/> Ambiente demonstrativo com dados fictícios. Workspaces demonstrativos de IA disponíveis em Execute e Optimize; sem execução externa.</div>
   </div>
  </div>
  </main>}
