@@ -7,6 +7,14 @@ function map(row:Row):DocumentMetadata{return {tenantId:row.tenant_id,id:row.id,
 /** The pool must verify authenticated identity, SET LOCAL app.tenant_id and use a non-BYPASSRLS role. */
 export class PostgresDocumentRepository implements DocumentRepository {
  constructor(private readonly pool:LibrarySqlPool,private readonly actorId:string){}
+ async createWithInitialVersion(doc:DocumentMetadata,version:DocumentVersion,actorId:string):Promise<void>{
+  if(!actorId||actorId!==this.actorId||version.tenantId!==doc.tenantId||version.documentId!==doc.id||version.version!==1||version.createdBy!==actorId)throw new Error("Invalid initial document version");
+  await this.pool.withTenantTransaction(doc.tenantId,actorId,async tx=>{
+   await tx.query("INSERT INTO evolve_library_documents(tenant_id,id,title,description,category,classification,owner_id,current_version) VALUES($1,$2,$3,$4,$5,$6,$7,1)",[doc.tenantId,doc.id,doc.title,doc.description,doc.category,doc.classification,doc.ownerId]);
+   await tx.query("INSERT INTO evolve_library_versions(tenant_id,document_id,version,storage_key,checksum_sha256,mime_type,size_bytes,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",[version.tenantId,version.documentId,1,version.storageKey,version.checksumSha256,version.mimeType,version.sizeBytes,actorId]);
+   await tx.query("INSERT INTO evolve_library_audit(tenant_id,id,document_id,actor_id,action) VALUES($1,$2,$3,$4,'created')",[doc.tenantId,randomUUID(),doc.id,actorId]);
+  });
+ }
  async create(doc:DocumentMetadata,actorId:string):Promise<void>{
   if(!actorId||actorId!==this.actorId)throw new Error("Actor mismatch");
   await this.pool.withTenantTransaction(doc.tenantId,actorId,async tx=>{
