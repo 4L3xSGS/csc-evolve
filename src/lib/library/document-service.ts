@@ -56,8 +56,7 @@ export async function createDocumentWithFile(deps:DocumentServiceDependencies,pr
  const stored=await storePrivateFile(deps.storage,principal,document.tenantId,file);
  const first:DocumentVersion={tenantId:document.tenantId,documentId:document.id,version:1,storageKey:stored.key,checksumSha256:stored.sha256,mimeType:stored.mimeType,sizeBytes:stored.sizeBytes,createdBy:principal.actorId};
  try {
-  await deps.documents.create(document,principal.actorId);
-  await deps.documents.addInitialVersion(first);
+  await deps.documents.createWithInitialVersion(document,first,principal.actorId);
  }catch(error){
   try{await deps.storage.remove(stored.key);}catch{/* orphan reconciliation required */}
   throw error;
