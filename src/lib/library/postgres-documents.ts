@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type {DocumentMetadata,DocumentRepository,DocumentVersion} from "./documents";
 export interface LibrarySqlTransaction {query<T>(sql:string,params:readonly unknown[]):Promise<{rows:T[];rowCount?:number}>}
 export interface LibrarySqlPool {withTenantTransaction<T>(tenantId:string,actorId:string,work:(tx:LibrarySqlTransaction)=>Promise<T>):Promise<T>}
@@ -10,7 +11,7 @@ export class PostgresDocumentRepository implements DocumentRepository {
   if(!actorId||actorId!==this.actorId)throw new Error("Actor mismatch");
   await this.pool.withTenantTransaction(doc.tenantId,actorId,async tx=>{
    await tx.query("INSERT INTO evolve_library_documents(tenant_id,id,title,description,category,classification,owner_id,current_version) VALUES($1,$2,$3,$4,$5,$6,$7,1)",[doc.tenantId,doc.id,doc.title,doc.description,doc.category,doc.classification,doc.ownerId]);
-   await tx.query("INSERT INTO evolve_library_audit(tenant_id,id,document_id,actor_id,action) VALUES($1,$2,$3,$4,'created')",[doc.tenantId,crypto.randomUUID(),doc.id,actorId]);
+   await tx.query("INSERT INTO evolve_library_audit(tenant_id,id,document_id,actor_id,action) VALUES($1,$2,$3,$4,'created')",[doc.tenantId,randomUUID(),doc.id,actorId]);
   });
  }
  async get(tenantId:string,id:string):Promise<DocumentMetadata|null>{
@@ -33,7 +34,7 @@ export class PostgresDocumentRepository implements DocumentRepository {
    const updated=await tx.query("UPDATE evolve_library_documents SET current_version=$3,updated_at=now() WHERE tenant_id=$1 AND id=$2 AND current_version=$4",[version.tenantId,version.documentId,version.version,expectedVersion]);
    if(updated.rowCount!==1)throw new Error("Concurrent document version update");
    await tx.query("INSERT INTO evolve_library_versions(tenant_id,document_id,version,storage_key,checksum_sha256,mime_type,size_bytes,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",[version.tenantId,version.documentId,version.version,version.storageKey,version.checksumSha256,version.mimeType,version.sizeBytes,version.createdBy]);
-   await tx.query("INSERT INTO evolve_library_audit(tenant_id,id,document_id,actor_id,action) VALUES($1,$2,$3,$4,'version_added')",[version.tenantId,crypto.randomUUID(),version.documentId,this.actorId]);
+   await tx.query("INSERT INTO evolve_library_audit(tenant_id,id,document_id,actor_id,action) VALUES($1,$2,$3,$4,'version_added')",[version.tenantId,randomUUID(),version.documentId,this.actorId]);
   });
  }
 }
