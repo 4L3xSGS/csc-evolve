@@ -1,5 +1,5 @@
-import { E2E_FLOWS } from "./enterprise-e2e.ts";
-import { EVOLVE_CHAIN_KNOWLEDGE } from "./enterprise-chains.ts";
+import { E2E_FLOWS } from "./enterprise-e2e";
+import { EVOLVE_CHAIN_KNOWLEDGE } from "./enterprise-chains";
 export type ChainE2ERelation = Readonly<{chainId:(typeof EVOLVE_CHAIN_KNOWLEDGE.chains)[number]["id"];flowId:(typeof E2E_FLOWS)[number]["id"];kind:"core"|"supports"}>;
 /** Reference associations; many-to-many, not ownership or runtime execution. */
 export const CHAIN_E2E_RELATIONS:readonly ChainE2ERelation[] = [
