@@ -16,6 +16,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:e2e
+      - run: node --test tests/enterprise-chains.test.mjs
       - run: npm run test:navigation
       - run: node --test tests/design-system.test.mjs
       - run: npm run test:auth
