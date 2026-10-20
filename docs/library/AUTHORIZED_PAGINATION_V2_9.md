@@ -1,0 +1,3 @@
+# EVOLVE Biblioteca v2.9 — Paginação autorizada no PostgreSQL
+A listagem passa a aplicar o filtro de documentos confidenciais diretamente no SQL, antes de LIMIT, com paginação por cursor (updated_at, id). A transação exige contexto autenticado de tenant. A consulta é parametrizada e verifica escopo novamente após o retorno.
+Limitações: consulta ainda não está ligada a endpoints HTTP nem a um pool PostgreSQL de produção. Paginação keyset sobre updated_at pode apresentar diferenças entre páginas se documentos forem modificados durante a navegação; consistência de snapshot é evolução futura. A implementação requer revisão de integração real e testes com RLS.
