@@ -8,6 +8,7 @@ export interface DocumentRepository {
  get(tenantId:string,id:string):Promise<DocumentMetadata|null>;
  list(tenantId:string,limit:number):Promise<readonly DocumentMetadata[]>;
  addVersion(version:DocumentVersion, expectedVersion:number):Promise<void>;
+ createWithInitialVersion(document:DocumentMetadata,version:DocumentVersion,actorId:string):Promise<void>;
 }
 export function authorizeDocument(principal:DocumentPrincipal, tenantId:string,permission:"library:read"|"library:write"):void {
  if (!principal.tenantId || !principal.actorId || principal.tenantId!==tenantId || !principal.permissions.includes(permission)) throw new Error("Library access denied");
