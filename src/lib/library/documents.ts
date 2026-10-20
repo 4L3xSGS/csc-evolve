@@ -13,7 +13,7 @@ export interface DocumentRepository {
 export function authorizeDocument(principal:DocumentPrincipal, tenantId:string,permission:"library:read"|"library:write"):void {
  if (!principal.tenantId || !principal.actorId || principal.tenantId!==tenantId || !principal.permissions.includes(permission)) throw new Error("Library access denied");
 }
-function validateMetadata(doc:DocumentMetadata):void {
+export function validateMetadata(doc:DocumentMetadata):void {
  if (!doc.tenantId || !doc.id || doc.id.length>200 || !doc.ownerId || !doc.title.trim() || doc.title.length>240 || doc.description.length>4000 || !["metodologia","processos","governanca","melhoria"].includes(doc.category) || !["internal","confidential"].includes(doc.classification) || doc.currentVersion!==1) throw new Error("Invalid document metadata");
 }
 export async function registerDocument(repo:DocumentRepository,principal:DocumentPrincipal,doc:DocumentMetadata):Promise<void>{
