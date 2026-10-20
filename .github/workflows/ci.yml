@@ -15,6 +15,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run test:e2e
       - run: npm run test:navigation
       - run: node --test tests/design-system.test.mjs
       - run: npm run test:auth
