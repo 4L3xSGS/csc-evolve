@@ -25,7 +25,7 @@ test("capacity ambiguity is never silently resolved", () => {
   assert.ok(fixture.openQuestions.some(x=>x.includes("capacity")));
 });
 test("economics distinguish margin difference from verified savings", () => {
-  assert.equal(2200000*(.15-.11),88000.00000000001);
+  assert.ok(Math.abs(2200000*(.15-.11)-88000)<0.01);
   assert.equal(fixture.financial.marginDifferenceIsVerifiedSavings,false);
   assert.equal(fixture.financial.investmentCeilingBRL,350000);
 });
