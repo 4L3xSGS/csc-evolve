@@ -16,6 +16,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: node --test tests/assess-evidence-quality.test.mjs
+      - run: node --test tests/assess-evidence-isolation.test.mjs
       - run: node --test tests/assess-nextdrop-reference.test.mjs
       - run: node --test tests/assess-execute-handoff.test.mjs
       - run: npm run test:e2e
