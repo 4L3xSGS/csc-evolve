@@ -15,6 +15,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run lint
+      - run: node --test tests/assess-nextdrop-reference.test.mjs
       - run: npm run test:e2e
       - run: node --test tests/enterprise-chains.test.mjs
       - run: node --test tests/enterprise-chain-relations.test.mjs

@@ -1,0 +1,77 @@
+{
+  "id": "nextdrop-2026-assess",
+  "version": "1.0.0",
+  "fictional": true,
+  "interviewRounds": [
+    {
+      "round": 1,
+      "source": "simulated-client-interview"
+    },
+    {
+      "round": 2,
+      "source": "simulated-client-interview"
+    },
+    {
+      "round": 3,
+      "source": "simulated-client-interview"
+    },
+    {
+      "round": 4,
+      "source": "simulated-client-interview"
+    },
+    {
+      "round": 5,
+      "source": "simulated-client-interview"
+    }
+  ],
+  "metrics": {
+    "averageDailyOrders": 8500,
+    "peakDailyOrders": 16000,
+    "criticalAverageDailyOrders": 4500,
+    "criticalPeakDailyOrders": 9000,
+    "slaCritical": 0.86,
+    "slaOther": 0.97,
+    "slaCriticalTarget": 0.95,
+    "capacityPackagesPerHour": 1200,
+    "capacityScopeConfirmed": false
+  },
+  "financial": {
+    "monthlyRevenueBRL": 2200000,
+    "historicalMargin": 0.15,
+    "currentMargin": 0.11,
+    "marginDifferenceIsVerifiedSavings": false,
+    "investmentCeilingBRL": 350000
+  },
+  "openQuestions": [
+    "capacity scope by line, shift or entire site",
+    "hourly arrivals and effective processing windows",
+    "contractual SLA definitions and periods",
+    "cost by failure and customer",
+    "pilot IT and SAC availability"
+  ],
+  "strengths": [
+    "leadership",
+    "low turnover",
+    "onboarding",
+    "electronic prealerts",
+    "8 healthy clients"
+  ],
+  "failureModes": [
+    "sealed-bag count only",
+    "visual CEP sorting",
+    "no loading scan",
+    "manual routing",
+    "automatic re-delivery"
+  ],
+  "deliverables": [
+    "executive-diagnostic",
+    "as-is-process-map",
+    "multidimensional-maturity",
+    "risk-control-matrix",
+    "prioritized-opportunities",
+    "90-day-roadmap",
+    "conditional-business-case",
+    "evidence-validation-plan"
+  ],
+  "disclaimer": "Fictional historical reference; figures are client-declared or derived, not audited; no purchases authorized."
+}
