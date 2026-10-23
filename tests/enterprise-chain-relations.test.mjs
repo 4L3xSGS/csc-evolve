@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {readFileSync} from "node:fs";
+const source=readFileSync(new URL("../src/lib/enterprise-chain-relations.ts",import.meta.url),"utf8");
+const match=source.match(/export const CHAIN_E2E_RELATIONS:[^=]+ = (\[[\s\S]*?\]);/);
+assert.ok(match,"Reference relationship array is declared");
+const CHAIN_E2E_RELATIONS=JSON.parse(match[1]);
+const flowsForChain=(id)=>CHAIN_E2E_RELATIONS.filter(r=>r.chainId===id);
+const chainsForFlow=(id)=>CHAIN_E2E_RELATIONS.filter(r=>r.flowId===id);
+import {E2E_FLOWS} from "../src/lib/enterprise-e2e.ts";
+import {EVOLVE_CHAIN_KNOWLEDGE} from "../src/lib/enterprise-chains.ts";
+test("all chain and E2E references resolve",()=>{const chains=new Set(EVOLVE_CHAIN_KNOWLEDGE.chains.map(c=>c.id));const flows=new Set(E2E_FLOWS.map(f=>f.id));for(const r of CHAIN_E2E_RELATIONS){assert.ok(chains.has(r.chainId));assert.ok(flows.has(r.flowId));}});
+test("reference relations are unique and every chain participates",()=>{assert.equal(new Set(CHAIN_E2E_RELATIONS.map(r=>r.chainId+":"+r.flowId)).size,CHAIN_E2E_RELATIONS.length);for(const c of EVOLVE_CHAIN_KNOWLEDGE.chains)assert.ok(flowsForChain(c.id).length);});
+test("bidirectional navigation agrees",()=>{for(const r of CHAIN_E2E_RELATIONS){assert.ok(flowsForChain(r.chainId).some(x=>x.flowId===r.flowId));assert.ok(chainsForFlow(r.flowId).some(x=>x.chainId===r.chainId));}});
