@@ -14,10 +14,10 @@ test("every query is executed after tenant scope is set inside a transaction",as
  const store=new SqlEvidenceStore(db);
  await store.insert(ctx,rec);
  await store.list(ctx,"a1");
- assert.equal(calls.filter(x=>x.sql.startsWith("SELECT set_config")).length,2);
+ assert.equal(calls.filter(x=>x.sql.startsWith("SELECT set_config")).length,4);
  assert.equal(calls[0].params[0],"tenant-A");
- assert.ok(calls[1].sql.startsWith("INSERT"));
- assert.ok(calls[3].sql.startsWith("SELECT payload"));
+ assert.ok(calls[2].sql.startsWith("INSERT"));
+ assert.ok(calls[5].sql.startsWith("SELECT payload"));
 });
 test("unauthorized and cross-tenant writes do not reach database",async()=>{
  let calls=0;const db={transaction:async fn=>{calls++;return fn({run:async()=>[]});}};
@@ -30,5 +30,5 @@ test("review is conditional and rejects missing or already reviewed records",asy
  const calls=[];const db={transaction:async fn=>fn({run:async(sql,params)=>{calls.push({sql,params});return [];}})};
  const store=new SqlEvidenceStore(db);
  await assert.rejects(store.updateReview(ctx,"a1","ev1","accepted","2026-10-22T11:00:00Z"),/already reviewed/);
- assert.ok(calls[1].sql.includes("payload->>'review'='pending'"));
+ assert.ok(calls[2].sql.includes("payload->>'review'='pending'"));
 });
