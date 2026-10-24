@@ -60,4 +60,36 @@ BEGIN
 END $$;
 COMMIT;
 SQL
+# Audit migration is applied by table owner, not the restricted runtime role.
+export PGUSER=postgres PGPASSWORD=postgres
+psql -v ON_ERROR_STOP=1 -f docs/assess/evidence-review-audit-migration.sql
+psql -v ON_ERROR_STOP=1 <<'SQL'
+GRANT INSERT, SELECT ON public.assess_evidence_review_audit TO evolve_evidence_runtime;
+GRANT USAGE ON SEQUENCE public.assess_evidence_review_audit_audit_id_seq TO evolve_evidence_runtime;
+SQL
+export PGUSER=evolve_evidence_runtime PGPASSWORD=test_only_password
+psql -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN;
+SELECT set_config('app.tenant_id', 'tenant-A', true);
+SELECT set_config('app.actor_id', 'reviewer-A', true);
+UPDATE assess_evidence SET payload=jsonb_set(payload,'{review}','"accepted"'::jsonb)
+ WHERE tenant_id='tenant-A' AND evidence_id='ev-A' AND payload->>'review'='pending';
+DO $
+BEGIN
+ IF (SELECT count(*) FROM assess_evidence_review_audit WHERE actor_id='reviewer-A') <> 1
+ THEN RAISE EXCEPTION 'missing review audit'; END IF;
+END $;
+COMMIT;
+BEGIN;
+SELECT set_config('app.tenant_id', 'tenant-B', true);
+DO $
+BEGIN
+ IF EXISTS (SELECT 1 FROM assess_evidence_review_audit) THEN
+  RAISE EXCEPTION 'cross-tenant audit leaked';
+ END IF;
+END $;
+COMMIT;
+SQL
+echo "PostgreSQL evidence audit trigger and tenant isolation passed"
+
 echo "PostgreSQL RLS two-tenant checks passed (ephemeral test database only)"
