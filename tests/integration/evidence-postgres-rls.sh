@@ -90,6 +90,26 @@ BEGIN
 END $;
 COMMIT;
 SQL
+# Verify the compare-and-set review predicate prevents a second review.
+psql -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN;
+SELECT set_config('app.tenant_id', 'tenant-A', true);
+SELECT set_config('app.actor_id', 'reviewer-B', true);
+DO $
+DECLARE changed integer;
+BEGIN
+ UPDATE assess_evidence SET payload=jsonb_set(payload,'{review}','"rejected"'::jsonb)
+  WHERE tenant_id='tenant-A' AND evidence_id='ev-A' AND payload->>'review'='pending';
+ GET DIAGNOSTICS changed = ROW_COUNT;
+ IF changed <> 0 THEN RAISE EXCEPTION 'second review was not rejected'; END IF;
+ IF (SELECT count(*) FROM assess_evidence_review_audit) <> 1 THEN
+  RAISE EXCEPTION 'duplicate review audit';
+ END IF;
+END $;
+COMMIT;
+SQL
+echo "Review compare-and-set prevents sequential conflicting decision"
+
 echo "PostgreSQL evidence audit trigger and tenant isolation passed"
 
 echo "PostgreSQL RLS two-tenant checks passed (ephemeral test database only)"
