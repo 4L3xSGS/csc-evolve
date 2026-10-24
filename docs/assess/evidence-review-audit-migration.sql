@@ -15,6 +15,9 @@ ALTER TABLE assess_evidence_review_audit FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS assess_evidence_review_audit_tenant ON assess_evidence_review_audit;
 CREATE POLICY assess_evidence_review_audit_tenant ON assess_evidence_review_audit
  FOR SELECT USING (tenant_id = nullif(current_setting('app.tenant_id', true), ''));
+CREATE POLICY assess_evidence_review_audit_insert ON assess_evidence_review_audit
+ FOR INSERT WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')
+   AND actor_id = nullif(current_setting('app.actor_id', true), ''));
 CREATE OR REPLACE FUNCTION assess_evidence_review_audit_fn()
 RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER AS $$
 DECLARE actor text;
