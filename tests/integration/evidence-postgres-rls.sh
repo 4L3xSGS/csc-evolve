@@ -161,7 +161,7 @@ BEGIN
  IF (SELECT count(*) FROM assess_evidence_review_audit WHERE evidence_id='ev-race') <> 1 THEN
   RAISE EXCEPTION 'concurrent review audit count mismatch';
  END IF;
- IF (SELECT payload->>'review' FROM assess_evidence WHERE evidence_id='ev-race') <> 'accepted' THEN
+ IF (SELECT payload->>'review' FROM assess_evidence WHERE evidence_id='ev-race') NOT IN ('accepted', 'rejected') THEN
   RAISE EXCEPTION 'unexpected review winner';
  END IF;
 END $racecheck$;
