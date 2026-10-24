@@ -68,3 +68,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - run: bash tests/integration/evidence-postgres-rls.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      - run: EVOLVE_EVIDENCE_DATABASE_URL=postgres://evolve_evidence_runtime:test_only_password@localhost:5432/evolve_test node tests/integration/evidence-driver-postgres.mjs
