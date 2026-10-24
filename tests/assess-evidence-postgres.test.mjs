@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { transpileModule, ModuleKind, ScriptTarget } from "typescript";
+const source=readFileSync("src/lib/assess-evidence-postgres.ts","utf8");
+const js=transpileModule(source,{compilerOptions:{module:ModuleKind.CommonJS,target:ScriptTarget.ES2022}}).outputText;
+const events=[];
+let failure=false;
+const client={query:async(sql,params)=>{events.push(sql);if(failure&&sql==="UPDATE fail")throw new Error("injected");return {rows:[{value:1}]};},release:()=>events.push("RELEASE")};
+const mockPg={Pool:class {constructor(opts){events.push("POOL");}async connect(){events.push("CONNECT");return client;}}};
+const m={exports:{}};
+new Function("module","exports","require",js)(m,m.exports,id=>id==="pg"?mockPg:require(id));
+const {createPostgresEvidenceDatabase}=m.exports;
+test("rejects missing or invalid database URL",()=>{assert.throws(()=>createPostgresEvidenceDatabase(""),/required/);assert.throws(()=>createPostgresEvidenceDatabase("http://bad"),/required/);});
+test("transaction commits and releases connection",async()=>{events.length=0;failure=false;const db=createPostgresEvidenceDatabase("postgres://test:test@localhost/test");await db.transaction(tx=>tx.run("SELECT 1",[]));assert.deepEqual(events.slice(-5),["CONNECT","BEGIN","SELECT 1","COMMIT","RELEASE"]);});
+test("transaction rolls back and releases connection after failure",async()=>{events.length=0;failure=true;const db=createPostgresEvidenceDatabase("postgres://test:test@localhost/test");await assert.rejects(db.transaction(tx=>tx.run("UPDATE fail",[])),/injected/);assert.deepEqual(events.slice(-5),["CONNECT","BEGIN","UPDATE fail","ROLLBACK","RELEASE"]);});
