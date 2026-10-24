@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveEvidenceAccess } from "@/lib/assess-evidence-auth";
 import { createEvidenceAuthorizationProvider } from "@/lib/assess-evidence-permissions";
-import { createPostgresEvidenceDatabase } from "@/lib/assess-evidence-postgres";
+import { getPostgresEvidenceDatabase } from "@/lib/assess-evidence-postgres";
 import { SqlEvidenceStore } from "@/lib/assess-evidence-sql";
 
 export const runtime = "nodejs";
