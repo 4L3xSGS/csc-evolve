@@ -6,7 +6,7 @@ import type { SqlStatement } from "./assess-evidence-sql";
 export function createPostgresEvidenceDatabase(connectionString: string): SqlStatement {
   if (!connectionString || !/^postgres(ql)?:\/\//.test(connectionString))
     throw new Error("PostgreSQL connection required");
-  const pool = new Pool({ connectionString, max: 5 });
+  const pool = new Pool({ connectionString, max: 5, idleTimeoutMillis: 10000, connectionTimeoutMillis: 5000 });
   const run = async <T extends Record<string, unknown>>(client: PoolClient, sql: string, params: readonly unknown[]): Promise<readonly T[]> => {
     const result = await client.query<T & QueryResultRow>(sql, [...params]);
     return result.rows;
@@ -32,4 +32,13 @@ export function createPostgresEvidenceDatabase(connectionString: string): SqlSta
       }
     },
   };
+}
+
+/** Share one bounded pool per server process rather than allocating a pool per request. */
+let sharedEvidenceDatabase: SqlStatement | undefined;
+export function getPostgresEvidenceDatabase(): SqlStatement {
+  const connectionString = process.env.EVOLVE_EVIDENCE_DATABASE_URL;
+  if (!connectionString) throw new Error("evidence database unavailable");
+  sharedEvidenceDatabase ??= createPostgresEvidenceDatabase(connectionString);
+  return sharedEvidenceDatabase;
 }
