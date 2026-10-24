@@ -18,9 +18,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     const input = payload as Record<string, unknown>;
     if (input.review !== "accepted" && input.review !== "rejected")
       return NextResponse.json({ error: "invalid review" }, { status: 422 });
-    const url = process.env.EVOLVE_EVIDENCE_DATABASE_URL;
-    if (!url) return NextResponse.json({ error: "evidence service unavailable" }, { status: 503 });
-    const store = new SqlEvidenceStore(createPostgresEvidenceDatabase(url));
+    const store = new SqlEvidenceStore(getPostgresEvidenceDatabase());
     await store.updateReview(access, assessmentId, evidenceId, input.review, new Date().toISOString());
     return NextResponse.json({ reviewed: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
