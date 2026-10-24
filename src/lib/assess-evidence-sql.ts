@@ -15,6 +15,7 @@ export class SqlEvidenceStore {
     assertEvidenceAccess(ctx, ctx.tenantId, permission);
     return this.db.transaction(async tx => {
       await tx.run("SELECT set_config('app.tenant_id', $1, true)", [ctx.tenantId]);
+      await tx.run("SELECT set_config('app.actor_id', $1, true)", [ctx.actorId]);
       return fn(tx);
     });
   }
