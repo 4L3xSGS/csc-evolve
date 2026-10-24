@@ -9,9 +9,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type RouteContext = { params: Promise<{ tenantId: string; assessmentId: string }> };
 function store(): SqlEvidenceStore {
-  const url = process.env.EVOLVE_EVIDENCE_DATABASE_URL;
-  if (!url) throw new Error("evidence database unavailable");
-  return new SqlEvidenceStore(createPostgresEvidenceDatabase(url));
+  return new SqlEvidenceStore(getPostgresEvidenceDatabase());
 }
 function failure(error: unknown): NextResponse {
   const message = error instanceof Error ? error.message : "";
