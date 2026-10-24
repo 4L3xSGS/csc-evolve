@@ -141,18 +141,8 @@ SQL
 pid2=$!
 wait "$pid1"
 wait "$pid2"
-grep -q '^UPDATE 1
-
-echo "PostgreSQL evidence audit trigger and tenant isolation passed"
-
-echo "PostgreSQL RLS two-tenant checks passed (ephemeral test database only)"
- "$first"
-grep -q '^UPDATE 0
-
-echo "PostgreSQL evidence audit trigger and tenant isolation passed"
-
-echo "PostgreSQL RLS two-tenant checks passed (ephemeral test database only)"
- "$second"
+grep -q '^UPDATE 1$' "$first"
+grep -q '^UPDATE 0$' "$second"
 psql -v ON_ERROR_STOP=1 <<'SQL'
 BEGIN;
 SELECT set_config('app.tenant_id', 'tenant-A', true);
