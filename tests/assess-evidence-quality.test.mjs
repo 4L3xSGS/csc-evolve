@@ -6,9 +6,9 @@ import { transpileModule, ModuleKind, ScriptTarget } from "typescript";
 const require = createRequire(import.meta.url);
 const source = readFileSync(new URL("../src/lib/assess-evidence.ts", import.meta.url), "utf8");
 const js = transpileModule(source, { compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 } }).outputText;
-const module = { exports: {} };
-new Function("module", "exports", "require", js)(module, module.exports, require);
-const { evaluateEvidenceQuality } = module.exports;
+const loadedModule = { exports: {} };
+new Function("module", "exports", "require", js)(loadedModule, loadedModule.exports, require);
+const { evaluateEvidenceQuality } = loadedModule.exports;
 const valid = { id:"e1",tenantId:"t1",assessmentId:"a1",kind:"metric",source:"interview-1",capturedAt:"2026-10-22T12:00:00Z",review:"accepted",reviewerId:"reviewer",reviewedAt:"2026-10-22T13:00:00Z",metric:{value:0.86,unit:"ratio",period:"2026-09",scope:"clients A+B"} };
 test("accepted scoped evidence passes minimum structural gate", () => {
   assert.deepEqual(evaluateEvidenceQuality([valid],"t1","a1"),{ready:true,blockers:[],acceptedCount:1,totalCount:1});
