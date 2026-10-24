@@ -37,6 +37,7 @@ jobs:
       - run: npm run test:capabilities
       - run: node --test tests/library-*.test.mjs
       - run: PYTHONPATH=ai-service python -m unittest ai-service/test_staging_preflight.py -v
+      - run: PYTHONPATH=ai-service python -m unittest ai-service/test_evidence_permissions.py -v
       - run: node --test tests/evolve-ai-*.test.mjs
       - run: node --test tests/nextdrop-showcase.test.mjs
       - run: npm run build
