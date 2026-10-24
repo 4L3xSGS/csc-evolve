@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { transpileModule, ModuleKind, ScriptTarget } from "typescript";
-const require = createRequire(import.meta.url);
+const nodeRequire = createRequire(import.meta.url);
 const load = (file, deps = {}) => {
   const source = readFileSync(file, "utf8");
   const js = transpileModule(source, { compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 } }).outputText;
@@ -10,7 +10,7 @@ const load = (file, deps = {}) => {
   new Function("module", "exports", "require", js)(module, module.exports, id => {
     if (id === "server-only") return {};
     if (Object.hasOwn(deps, id)) return deps[id];
-    if (id === "pg") return require("pg");
+    if (id === "pg") return nodeRequire("pg");
     throw new Error("Unexpected module: " + id);
   });
   return module.exports;
