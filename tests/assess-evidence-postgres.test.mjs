@@ -9,7 +9,7 @@ let failure=false;
 const client={query:async(sql)=>{events.push(sql);if(failure&&sql==="UPDATE fail")throw new Error("injected");return {rows:[{value:1}]};},release:()=>events.push("RELEASE")};
 const mockPg={Pool:class {constructor(){events.push("POOL");}async connect(){events.push("CONNECT");return client;}}};
 const m={exports:{}};
-new Function("module","exports","require",js)(m,m.exports,id=>{if(id==="pg")return mockPg;throw new Error(`Unexpected module: ${id}`);});
+new Function("module","exports","require",js)(m,m.exports,id=>{if(id==="pg")return mockPg;if(id==="server-only")return {};throw new Error(`Unexpected module: ${id}`);});
 const {createPostgresEvidenceDatabase}=m.exports;
 test("rejects missing or invalid database URL",()=>{assert.throws(()=>createPostgresEvidenceDatabase(""),/required/);assert.throws(()=>createPostgresEvidenceDatabase("http://bad"),/required/);});
 test("transaction commits and releases connection",async()=>{events.length=0;failure=false;const db=createPostgresEvidenceDatabase("postgres://test:test@localhost/test");await db.transaction(tx=>tx.run("SELECT 1",[]));assert.deepEqual(events.slice(-5),["CONNECT","BEGIN","SELECT 1","COMMIT","RELEASE"]);});
