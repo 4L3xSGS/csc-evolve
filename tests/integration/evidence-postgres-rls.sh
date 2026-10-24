@@ -108,6 +108,67 @@ BEGIN
 END $auditblock$;
 COMMIT;
 SQL
+# Competing reviews from independent PostgreSQL connections, with row-level lock.
+export PGUSER=postgres PGPASSWORD=postgres
+psql -v ON_ERROR_STOP=1 -c "INSERT INTO assess_evidence VALUES ('tenant-A','assessment-1','ev-race','{\"review\":\"pending\"}');"
+export PGUSER=evolve_evidence_runtime PGPASSWORD=test_only_password
+first=$(mktemp)
+second=$(mktemp)
+trap 'rm -f "$first" "$second"' EXIT
+(
+psql -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN;
+SELECT set_config('app.tenant_id', 'tenant-A', true);
+SELECT set_config('app.actor_id', 'reviewer-1', true);
+UPDATE assess_evidence SET payload=jsonb_set(payload,'{review}','"accepted"'::jsonb)
+ WHERE tenant_id='tenant-A' AND evidence_id='ev-race' AND payload->>'review'='pending';
+SELECT pg_sleep(2);
+COMMIT;
+SQL
+) > "$first" &
+pid1=$!
+sleep 0.3
+(
+psql -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN;
+SELECT set_config('app.tenant_id', 'tenant-A', true);
+SELECT set_config('app.actor_id', 'reviewer-2', true);
+UPDATE assess_evidence SET payload=jsonb_set(payload,'{review}','"rejected"'::jsonb)
+ WHERE tenant_id='tenant-A' AND evidence_id='ev-race' AND payload->>'review'='pending';
+COMMIT;
+SQL
+) > "$second" &
+pid2=$!
+wait "$pid1"
+wait "$pid2"
+grep -q '^UPDATE 1
+
+echo "PostgreSQL evidence audit trigger and tenant isolation passed"
+
+echo "PostgreSQL RLS two-tenant checks passed (ephemeral test database only)"
+ "$first"
+grep -q '^UPDATE 0
+
+echo "PostgreSQL evidence audit trigger and tenant isolation passed"
+
+echo "PostgreSQL RLS two-tenant checks passed (ephemeral test database only)"
+ "$second"
+psql -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN;
+SELECT set_config('app.tenant_id', 'tenant-A', true);
+DO $racecheck$
+BEGIN
+ IF (SELECT count(*) FROM assess_evidence_review_audit WHERE evidence_id='ev-race') <> 1 THEN
+  RAISE EXCEPTION 'concurrent review audit count mismatch';
+ END IF;
+ IF (SELECT payload->>'review' FROM assess_evidence WHERE evidence_id='ev-race') <> 'accepted' THEN
+  RAISE EXCEPTION 'unexpected review winner';
+ END IF;
+END $racecheck$;
+COMMIT;
+SQL
+echo "Concurrent review: one winner and one audit record"
+
 echo "Review compare-and-set prevents sequential conflicting decision"
 
 echo "PostgreSQL evidence audit trigger and tenant isolation passed"
