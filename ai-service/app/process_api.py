@@ -16,6 +16,8 @@ class ProcessCreate(BaseModel):
     objective: str = Field(default="", max_length=2000)
 
 def identity_from_header(authorization: str | None):
+    if not authorization or not authorization.startswith('Bearer ') or not authorization[7:].strip():
+        raise HTTPException(status_code=401, detail='Invalid or missing access token')
     try:
         return verify_access_token(authorization)
     except IdentityConfigurationError as exc:
