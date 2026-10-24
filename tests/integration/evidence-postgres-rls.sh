@@ -74,20 +74,20 @@ SELECT set_config('app.tenant_id', 'tenant-A', true);
 SELECT set_config('app.actor_id', 'reviewer-A', true);
 UPDATE assess_evidence SET payload=jsonb_set(payload,'{review}','"accepted"'::jsonb)
  WHERE tenant_id='tenant-A' AND evidence_id='ev-A' AND payload->>'review'='pending';
-DO $
+DO $auditblock$
 BEGIN
  IF (SELECT count(*) FROM assess_evidence_review_audit WHERE actor_id='reviewer-A') <> 1
  THEN RAISE EXCEPTION 'missing review audit'; END IF;
-END $;
+END $auditblock$;
 COMMIT;
 BEGIN;
 SELECT set_config('app.tenant_id', 'tenant-B', true);
-DO $
+DO $auditblock$
 BEGIN
  IF EXISTS (SELECT 1 FROM assess_evidence_review_audit) THEN
   RAISE EXCEPTION 'cross-tenant audit leaked';
  END IF;
-END $;
+END $auditblock$;
 COMMIT;
 SQL
 # Verify the compare-and-set review predicate prevents a second review.
@@ -95,7 +95,7 @@ psql -v ON_ERROR_STOP=1 <<'SQL'
 BEGIN;
 SELECT set_config('app.tenant_id', 'tenant-A', true);
 SELECT set_config('app.actor_id', 'reviewer-B', true);
-DO $
+DO $auditblock$
 DECLARE changed integer;
 BEGIN
  UPDATE assess_evidence SET payload=jsonb_set(payload,'{review}','"rejected"'::jsonb)
@@ -105,7 +105,7 @@ BEGIN
  IF (SELECT count(*) FROM assess_evidence_review_audit) <> 1 THEN
   RAISE EXCEPTION 'duplicate review audit';
  END IF;
-END $;
+END $auditblock$;
 COMMIT;
 SQL
 echo "Review compare-and-set prevents sequential conflicting decision"
