@@ -6,14 +6,14 @@ const nodeRequire = createRequire(import.meta.url);
 const load = (file, deps = {}) => {
   const source = readFileSync(file, "utf8");
   const js = transpileModule(source, { compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 } }).outputText;
-  const module = { exports: {} };
-  new Function("module", "exports", "require", js)(module, module.exports, id => {
+  const loadedModule = { exports: {} };
+  new Function("module", "exports", "require", js)(loadedModule, loadedModule.exports, id => {
     if (id === "server-only") return {};
     if (Object.hasOwn(deps, id)) return deps[id];
     if (id === "pg") return nodeRequire("pg");
     throw new Error("Unexpected module: " + id);
   });
-  return module.exports;
+  return loadedModule.exports;
 };
 const access = load("src/lib/assess-evidence-repository.ts");
 const { SqlEvidenceStore } = load("src/lib/assess-evidence-sql.ts", { "./assess-evidence-repository": access });
