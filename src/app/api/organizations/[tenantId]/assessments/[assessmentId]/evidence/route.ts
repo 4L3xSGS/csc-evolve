@@ -37,9 +37,21 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     const input = payload as Record<string, unknown>;
     if (input.tenantId !== tenantId || input.assessmentId !== assessmentId ||
         typeof input.id !== "string" || typeof input.source !== "string" ||
-        typeof input.capturedAt !== "string" || input.review !== "pending" ||
+        typeof input.capturedAt !== "string" || !Number.isFinite(Date.parse(input.capturedAt)) ||
+        !input.id.trim() || !input.source.trim() || input.review !== "pending" ||
+        input.reviewerId !== undefined || input.reviewedAt !== undefined ||
         !["interview","document","metric","observation"].includes(String(input.kind)))
       return NextResponse.json({ error: "invalid evidence" }, { status: 422 });
+    if (input.metric !== undefined) {
+      if (!input.metric || typeof input.metric !== "object" || Array.isArray(input.metric))
+        return NextResponse.json({ error: "invalid evidence" }, { status: 422 });
+      const metric = input.metric as Record<string, unknown>;
+      if (typeof metric.value !== "number" || !Number.isFinite(metric.value) ||
+          typeof metric.unit !== "string" || !metric.unit.trim() ||
+          typeof metric.period !== "string" || !metric.period.trim() ||
+          typeof metric.scope !== "string" || !metric.scope.trim())
+        return NextResponse.json({ error: "invalid evidence" }, { status: 422 });
+    }
     await store().insert(access, input as unknown as EvidenceRecord);
     return NextResponse.json({ id: input.id }, { status: 201 });
   } catch (error) { return failure(error); }
