@@ -60,3 +60,20 @@ test("review endpoint enforces permission and conflict semantics", async () => {
   assert.equal((await route.POST(request({ review: "pending" }), context)).status, 422);
   assert.equal((await route.POST({ json: async () => { throw new SyntaxError("bad JSON"); } }, context)).status, 422);
 });
+
+test("POST rejects tenant mismatch and malformed metric metadata", async () => {
+  const route = loadRoute(base + "/route.ts");
+  assert.equal((await route.POST(request({ ...valid, tenantId: "tenant-B" }), context)).status, 422);
+  assert.equal((await route.POST(request({ ...valid, metric: { value: Number.POSITIVE_INFINITY, unit: "ms", period: "month", scope: "all" } }), context)).status, 422);
+  assert.equal((await route.POST(request({ ...valid, capturedAt: "not-a-date" }), context)).status, 422);
+});
+test("GET handles missing database as unavailable without leaking details", async () => {
+  const route = loadRoute(base + "/route.ts", { "@/lib/assess-evidence-postgres": { getPostgresEvidenceDatabase: () => { throw new Error("internal secret"); } } });
+  const result = await route.GET({}, context);
+  assert.equal(result.status, 503);
+  assert.deepEqual(result.body, { error: "evidence service unavailable" });
+});
+test("review denies user without reviewer permission", async () => {
+  const route = loadRoute(base + "/[evidenceId]/review/route.ts", { "@/lib/assess-evidence-auth": { resolveEvidenceAccess: async () => ({ tenantId: "tenant-A", actorId: "writer", permissions: ["evidence:write"] }) } });
+  assert.equal((await route.POST(request({ review: "accepted" }), context)).status, 403);
+});
