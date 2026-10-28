@@ -5,18 +5,9 @@ set -euo pipefail
 export PGOPTIONS="-c search_path=public"
 psql -v ON_ERROR_STOP=1 <<'SQL'
 CREATE ROLE evolve_evidence_runtime LOGIN PASSWORD 'test_only_password' NOSUPERUSER NOBYPASSRLS;
-CREATE TABLE public.assess_evidence (
- tenant_id text NOT NULL,
- assessment_id text NOT NULL,
- evidence_id text NOT NULL,
- payload jsonb NOT NULL,
- PRIMARY KEY (tenant_id, assessment_id, evidence_id)
-);
-ALTER TABLE public.assess_evidence ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.assess_evidence FORCE ROW LEVEL SECURITY;
-CREATE POLICY evidence_tenant ON public.assess_evidence
- USING (tenant_id = nullif(current_setting('app.tenant_id', true), ''))
- WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), ''));
+SQL
+psql -v ON_ERROR_STOP=1 -f docs/assess/postgres-evidence-migration.sql
+psql -v ON_ERROR_STOP=1 <<'SQL'
 GRANT USAGE ON SCHEMA public TO evolve_evidence_runtime;
 GRANT SELECT, INSERT, UPDATE ON public.assess_evidence TO evolve_evidence_runtime;
 SQL
