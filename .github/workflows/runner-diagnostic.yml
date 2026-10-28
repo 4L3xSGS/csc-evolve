@@ -1,0 +1,22 @@
+name: Runner Diagnostic
+on:
+  push:
+    branches:
+      - feat/assess-evidence-quality-gates
+  workflow_dispatch:
+jobs:
+  runner-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Print runner diagnostics
+        run: |
+          echo "Runner started"
+          echo "OS: $RUNNER_OS"
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Ref: $GITHUB_REF"
+          uname -a
+      - name: Confirm shell
+        run: test -n "$RUNNER_OS"
