@@ -74,3 +74,4 @@ jobs:
           node-version: "22"
       - run: npm install --no-audit --no-fund
       - run: EVOLVE_EVIDENCE_DATABASE_URL=postgres://evolve_evidence_runtime:test_only_password@localhost:5432/evolve_test node tests/integration/evidence-driver-postgres.mjs
+      - run: bash tests/integration/evidence-backup-restore.sh
