@@ -83,6 +83,22 @@ BEGIN
  END IF;
 END $probe$;
 COMMIT;
+BEGIN;
+SELECT set_config('app.tenant_id', 'tenant-A', true);
+SELECT set_config('app.actor_id', 'restore-reviewer', true);
+UPDATE public.assess_evidence
+SET payload=jsonb_set(payload, '{review}', '"accepted"'::jsonb)
+WHERE tenant_id='tenant-A' AND assessment_id='assessment-restore'
+  AND evidence_id='ev-restore-probe' AND payload->>'review'='pending';
+DO $reviewprobe$
+BEGIN
+ IF (SELECT count(*) FROM public.assess_evidence_review_audit
+     WHERE evidence_id='ev-restore-probe' AND actor_id='restore-reviewer'
+       AND old_review='pending' AND new_review='accepted') <> 1 THEN
+   RAISE EXCEPTION 'restored review audit trigger failed';
+ END IF;
+END $reviewprobe$;
+COMMIT;
 SQL
 
 # Runtime role must not modify append-only audit tables.
