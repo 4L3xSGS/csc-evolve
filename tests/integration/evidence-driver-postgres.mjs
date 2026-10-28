@@ -59,3 +59,17 @@ const otherAudits = await db.transaction(async tx => {
 });
 assert.equal(otherAudits.length, 0);
 console.log("Real PostgreSQL rollback and cross-tenant audit isolation passed");
+
+
+const creationAudits = await db.transaction(async tx => {
+  await tx.run("SELECT set_config('app.tenant_id', $1, true)", [ctx.tenantId]);
+  return tx.run("SELECT actor_id FROM assess_evidence_creation_audit WHERE evidence_id=$1", [id]);
+});
+assert.equal(creationAudits.length, 1);
+assert.equal(creationAudits[0].actor_id, ctx.actorId);
+const otherCreationAudits = await db.transaction(async tx => {
+  await tx.run("SELECT set_config('app.tenant_id', $1, true)", [other.tenantId]);
+  return tx.run("SELECT actor_id FROM assess_evidence_creation_audit WHERE evidence_id=$1", [id]);
+});
+assert.equal(otherCreationAudits.length, 0);
+console.log("Creation audit attribution and tenant isolation passed");
