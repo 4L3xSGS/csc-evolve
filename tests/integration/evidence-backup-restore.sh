@@ -20,13 +20,16 @@ source_evidence=$(psql -At -d evolve_test -c 'SELECT count(*) FROM public.assess
 restored_evidence=$(psql -At -d evolve_restore_test -c 'SELECT count(*) FROM public.assess_evidence')
 source_audit=$(psql -At -d evolve_test -c 'SELECT count(*) FROM public.assess_evidence_review_audit')
 restored_audit=$(psql -At -d evolve_restore_test -c 'SELECT count(*) FROM public.assess_evidence_review_audit')
+source_creation=$(psql -At -d evolve_test -c 'SELECT count(*) FROM public.assess_evidence_creation_audit')
+restored_creation=$(psql -At -d evolve_restore_test -c 'SELECT count(*) FROM public.assess_evidence_creation_audit')
 [[ "$source_evidence" == "$restored_evidence" ]]
 [[ "$source_audit" == "$restored_audit" ]]
+[[ "$source_creation" == "$restored_creation" ]]
 
 # Verify RLS remains enabled and forced on both restored tables.
-psql -At -d evolve_restore_test -v ON_ERROR_STOP=1 <<'SQL' | grep -qx '2'
+psql -At -d evolve_restore_test -v ON_ERROR_STOP=1 <<'SQL' | grep -qx '3'
 SELECT count(*) FROM pg_class
-WHERE oid IN ('public.assess_evidence'::regclass, 'public.assess_evidence_review_audit'::regclass)
+WHERE oid IN ('public.assess_evidence'::regclass, 'public.assess_evidence_review_audit'::regclass, 'public.assess_evidence_creation_audit'::regclass)
   AND relrowsecurity AND relforcerowsecurity;
 SQL
 
@@ -37,6 +40,7 @@ psql -v ON_ERROR_STOP=1 -d evolve_restore_test <<'SQL'
 GRANT USAGE ON SCHEMA public TO evolve_evidence_runtime;
 GRANT SELECT, INSERT, UPDATE ON public.assess_evidence TO evolve_evidence_runtime;
 GRANT SELECT, INSERT ON public.assess_evidence_review_audit TO evolve_evidence_runtime;
+GRANT SELECT, INSERT ON public.assess_evidence_creation_audit TO evolve_evidence_runtime;
 SQL
 
 export PGUSER=evolve_evidence_runtime PGPASSWORD=test_only_password
@@ -45,14 +49,11 @@ unscoped=$(psql -At -d evolve_restore_test -c 'SELECT count(*) FROM public.asses
 [[ "$unscoped" == "0" ]]
 
 # A tenant can see its own evidence and audit but not another tenant's.
-tenant_a=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-A', true); SELECT count(*) FROM public.assess_evidence; COMMIT;" | grep -E '^[0-9]+
- | tail -1)
-tenant_b=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-B', true); SELECT count(*) FROM public.assess_evidence; COMMIT;" | grep -E '^[0-9]+
- | tail -1)
+tenant_a=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-A', true); SELECT count(*) FROM public.assess_evidence; COMMIT;" | grep -E '^[0-9]+$' | tail -1)
+tenant_b=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-B', true); SELECT count(*) FROM public.assess_evidence; COMMIT;" | grep -E '^[0-9]+$' | tail -1)
 [[ "$tenant_a" -gt 0 ]]
 [[ "$tenant_b" == "0" ]]
-audit_b=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-B', true); SELECT count(*) FROM public.assess_evidence_review_audit; COMMIT;" | grep -E '^[0-9]+
- | tail -1)
+audit_b=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-B', true); SELECT count(*) FROM public.assess_evidence_review_audit; COMMIT;" | grep -E '^[0-9]+$' | tail -1)
 [[ "$audit_b" == "0" ]]
 
 # Runtime role must never be allowed to modify append-only audit rows.
