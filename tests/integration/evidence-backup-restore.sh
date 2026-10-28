@@ -48,6 +48,8 @@ GRANT USAGE ON SCHEMA public TO evolve_evidence_runtime;
 GRANT SELECT, INSERT, UPDATE ON public.assess_evidence TO evolve_evidence_runtime;
 GRANT SELECT, INSERT ON public.assess_evidence_review_audit TO evolve_evidence_runtime;
 GRANT SELECT, INSERT ON public.assess_evidence_creation_audit TO evolve_evidence_runtime;
+GRANT USAGE ON SEQUENCE public.assess_evidence_creation_audit_audit_id_seq TO evolve_evidence_runtime;
+GRANT USAGE ON SEQUENCE public.assess_evidence_review_audit_audit_id_seq TO evolve_evidence_runtime;
 SQL
 
 export PGUSER=evolve_evidence_runtime PGPASSWORD=test_only_password
@@ -65,6 +67,23 @@ audit_b=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tena
 
 creation_audit_b=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-B', true); SELECT count(*) FROM public.assess_evidence_creation_audit; COMMIT;" | grep -E '^[0-9]+$' | tail -1)
 [[ "$creation_audit_b" == "0" ]]
+
+# Exercise restored triggers using a fresh pending evidence and a verified test actor.
+psql -v ON_ERROR_STOP=1 -d evolve_restore_test <<'SQL'
+BEGIN;
+SELECT set_config('app.tenant_id', 'tenant-A', true);
+SELECT set_config('app.actor_id', 'restore-creator', true);
+INSERT INTO public.assess_evidence(tenant_id, assessment_id, evidence_id, payload)
+VALUES ('tenant-A', 'assessment-restore', 'ev-restore-probe', '{"review":"pending"}'::jsonb);
+DO $probe$
+BEGIN
+ IF (SELECT count(*) FROM public.assess_evidence_creation_audit
+     WHERE evidence_id='ev-restore-probe' AND actor_id='restore-creator') <> 1 THEN
+   RAISE EXCEPTION 'restored creation audit trigger failed';
+ END IF;
+END $probe$;
+COMMIT;
+SQL
 
 # Runtime role must not modify append-only audit tables.
 if psql -v ON_ERROR_STOP=1 -d evolve_restore_test -c "UPDATE public.assess_evidence_review_audit SET actor_id='tampered' WHERE true" >/dev/null 2>&1; then
