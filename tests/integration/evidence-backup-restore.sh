@@ -30,4 +30,35 @@ WHERE oid IN ('public.assess_evidence'::regclass, 'public.assess_evidence_review
   AND relrowsecurity AND relforcerowsecurity;
 SQL
 
-echo "Disposable PostgreSQL backup/restore counts and RLS verified"
+
+# A logical dump omits cluster-global roles and --no-acl omits grants.
+# Reapply only the disposable test runtime grants before exercising RLS.
+psql -v ON_ERROR_STOP=1 -d evolve_restore_test <<'SQL'
+GRANT USAGE ON SCHEMA public TO evolve_evidence_runtime;
+GRANT SELECT, INSERT, UPDATE ON public.assess_evidence TO evolve_evidence_runtime;
+GRANT SELECT, INSERT ON public.assess_evidence_review_audit TO evolve_evidence_runtime;
+SQL
+
+export PGUSER=evolve_evidence_runtime PGPASSWORD=test_only_password
+# An unset tenant must see no records after restore.
+unscoped=$(psql -At -d evolve_restore_test -c 'SELECT count(*) FROM public.assess_evidence')
+[[ "$unscoped" == "0" ]]
+
+# A tenant can see its own evidence and audit but not another tenant's.
+tenant_a=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-A', true); SELECT count(*) FROM public.assess_evidence; COMMIT;" | grep -E '^[0-9]+
+ | tail -1)
+tenant_b=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-B', true); SELECT count(*) FROM public.assess_evidence; COMMIT;" | grep -E '^[0-9]+
+ | tail -1)
+[[ "$tenant_a" -gt 0 ]]
+[[ "$tenant_b" == "0" ]]
+audit_b=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-B', true); SELECT count(*) FROM public.assess_evidence_review_audit; COMMIT;" | grep -E '^[0-9]+
+ | tail -1)
+[[ "$audit_b" == "0" ]]
+
+# Runtime role must never be allowed to modify append-only audit rows.
+if psql -v ON_ERROR_STOP=1 -d evolve_restore_test -c "UPDATE public.assess_evidence_review_audit SET actor_id='tampered' WHERE true" >/dev/null 2>&1; then
+  echo "Restored audit table is mutable by runtime role" >&2
+  exit 1
+fi
+
+echo "Disposable PostgreSQL backup/restore, tenant isolation and audit immutability verified"
