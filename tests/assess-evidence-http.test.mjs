@@ -44,6 +44,7 @@ test("POST evidence rejects forged review and accepts pending", async () => {
   const route = loadRoute(base + "/route.ts");
   assert.equal((await route.POST(request({ ...valid, reviewerId: "forged" }), context)).status, 422);
   assert.equal((await route.POST(request(valid), context)).status, 201);
+  assert.equal((await route.POST({ json: async () => { throw new SyntaxError("bad JSON"); } }, context)).status, 422);
 });
 test("POST denies missing write permission", async () => {
   const route = loadRoute(base + "/route.ts", { "@/lib/assess-evidence-auth": { resolveEvidenceAccess: async () => ({ tenantId: "tenant-A", actorId: "reader", permissions: ["evidence:read"] }) } });
@@ -57,4 +58,5 @@ test("review endpoint enforces permission and conflict semantics", async () => {
   const route = loadRoute(base + "/[evidenceId]/review/route.ts", { "@/lib/assess-evidence-sql": { SqlEvidenceStore: class { async updateReview() { throw new Error("evidence not found or already reviewed"); } } } });
   assert.equal((await route.POST(request({ review: "accepted" }), context)).status, 409);
   assert.equal((await route.POST(request({ review: "pending" }), context)).status, 422);
+  assert.equal((await route.POST({ json: async () => { throw new SyntaxError("bad JSON"); } }, context)).status, 422);
 });
