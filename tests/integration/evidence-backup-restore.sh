@@ -28,8 +28,8 @@ restored_creation=$(psql -At -d evolve_restore_test -c 'SELECT count(*) FROM pub
 
 # Compare complete row content, not only row counts, across all three tables.
 for table in assess_evidence assess_evidence_review_audit assess_evidence_creation_audit; do
-  source_digest=$(psql -At -d evolve_test -c "SELECT md5(coalesce(string_agg(row_to_json(t)::text, ',' ORDER BY row_to_json(t)::text), '')) FROM public.$table AS t")
-  restored_digest=$(psql -At -d evolve_restore_test -c "SELECT md5(coalesce(string_agg(row_to_json(t)::text, ',' ORDER BY row_to_json(t)::text), '')) FROM public.$table AS t")
+  source_digest=$(psql -At -d evolve_test -c "SELECT md5(coalesce(string_agg(to_jsonb(t)::text, ',' ORDER BY to_jsonb(t)::text), '')) FROM public.$table AS t")
+  restored_digest=$(psql -At -d evolve_restore_test -c "SELECT md5(coalesce(string_agg(to_jsonb(t)::text, ',' ORDER BY to_jsonb(t)::text), '')) FROM public.$table AS t")
   [[ "$source_digest" == "$restored_digest" ]] || { echo "Restored $table content mismatch" >&2; exit 1; }
 done
 
