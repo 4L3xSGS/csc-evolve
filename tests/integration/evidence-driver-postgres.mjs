@@ -40,3 +40,22 @@ const audits = await db.transaction(async tx => {
 assert.equal(audits.length, 1);
 assert.equal(audits[0].actor_id, ctx.actorId);
 console.log("Real PostgreSQL driver CRUD, tenant isolation, review conflict and audit passed");
+
+
+const rollbackId = "ev-driver-rollback";
+await assert.rejects(db.transaction(async tx => {
+  await tx.run("SELECT set_config('app.tenant_id', $1, true)", [ctx.tenantId]);
+  await tx.run("SELECT set_config('app.actor_id', $1, true)", [ctx.actorId]);
+  await tx.run(
+    "INSERT INTO assess_evidence (tenant_id, assessment_id, evidence_id, payload) VALUES ($1,$2,$3,$4::jsonb)",
+    [ctx.tenantId, record.assessmentId, rollbackId, JSON.stringify({ ...record, id: rollbackId })],
+  );
+  throw new Error("intentional rollback");
+}), /intentional rollback/);
+assert.equal(await store.get(ctx, record.assessmentId, rollbackId), null);
+const otherAudits = await db.transaction(async tx => {
+  await tx.run("SELECT set_config('app.tenant_id', $1, true)", [other.tenantId]);
+  return tx.run("SELECT actor_id FROM assess_evidence_review_audit WHERE evidence_id=$1", [id]);
+});
+assert.equal(otherAudits.length, 0);
+console.log("Real PostgreSQL rollback and cross-tenant audit isolation passed");
