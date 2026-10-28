@@ -45,6 +45,9 @@ jobs:
       - run: node --test tests/evolve-ai-*.test.mjs
       - run: node --test tests/nextdrop-showcase.test.mjs
       - run: npm run build
+      - name: Record validation result
+        if: failure()
+        run: echo 'Validation job failed; inspect failed step in Actions UI.'
 
   evidence-postgres:
     runs-on: ubuntu-latest
@@ -88,4 +91,5 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
       - run: EVOLVE_EVIDENCE_DATABASE_URL=postgres://evolve_evidence_runtime:test_only_password@localhost:5432/evolve_test node tests/integration/evidence-driver-postgres.mjs
-      - run: bash tests/integration/evidence-backup-restore.sh
+      - name: PostgreSQL backup and restore integration
+        run: bash tests/integration/evidence-backup-restore.sh
