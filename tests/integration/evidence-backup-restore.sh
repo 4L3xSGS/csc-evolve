@@ -56,6 +56,21 @@ tenant_b=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.ten
 audit_b=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-B', true); SELECT count(*) FROM public.assess_evidence_review_audit; COMMIT;" | grep -E '^[0-9]+$' | tail -1)
 [[ "$audit_b" == "0" ]]
 
+creation_audit_b=$(psql -At -d evolve_restore_test -c "BEGIN; SELECT set_config('app.tenant_id', 'tenant-B', true); SELECT count(*) FROM public.assess_evidence_creation_audit; COMMIT;" | grep -E '^[0-9]+
+if psql -v ON_ERROR_STOP=1 -d evolve_restore_test -c "UPDATE public.assess_evidence_review_audit SET actor_id='tampered' WHERE true" >/dev/null 2>&1; then
+  echo "Restored audit table is mutable by runtime role" >&2
+  exit 1
+fi
+
+if psql -v ON_ERROR_STOP=1 -d evolve_restore_test -c "UPDATE public.assess_evidence_creation_audit SET actor_id='tampered' WHERE true" >/dev/null 2>&1; then
+  echo "Restored creation audit table is mutable by runtime role" >&2
+  exit 1
+fi
+
+echo "Disposable PostgreSQL backup/restore, tenant isolation and audit immutability verified"
+ | tail -1)
+[[ "$creation_audit_b" == "0" ]]
+
 # Runtime role must never be allowed to modify append-only audit rows.
 if psql -v ON_ERROR_STOP=1 -d evolve_restore_test -c "UPDATE public.assess_evidence_review_audit SET actor_id='tampered' WHERE true" >/dev/null 2>&1; then
   echo "Restored audit table is mutable by runtime role" >&2
