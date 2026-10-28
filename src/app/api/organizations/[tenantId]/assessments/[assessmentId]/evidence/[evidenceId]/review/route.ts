@@ -12,7 +12,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     const { tenantId, assessmentId, evidenceId } = await context.params;
     const access = await resolveEvidenceAccess(tenantId, createEvidenceAuthorizationProvider());
     if (!access.permissions.includes("evidence:review")) return NextResponse.json({ error: "access denied" }, { status: 403 });
-    const payload: unknown = await request.json();
+    const payload: unknown = await request.json().catch(() => null);
     if (!payload || typeof payload !== "object" || Array.isArray(payload))
       return NextResponse.json({ error: "invalid review" }, { status: 422 });
     const input = payload as Record<string, unknown>;
