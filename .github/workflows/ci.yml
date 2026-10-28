@@ -73,5 +73,19 @@ jobs:
         with:
           node-version: "22"
       - run: npm install --no-audit --no-fund
+      - run: psql -v ON_ERROR_STOP=1 -f docs/assess/evidence-creation-audit-migration.sql
+        env:
+          PGHOST: localhost
+          PGDATABASE: evolve_test
+          PGUSER: postgres
+          PGPASSWORD: postgres
+      - run: |
+          psql -v ON_ERROR_STOP=1 -c "GRANT SELECT, INSERT ON public.assess_evidence_creation_audit TO evolve_evidence_runtime"
+          psql -v ON_ERROR_STOP=1 -c "GRANT USAGE ON SEQUENCE public.assess_evidence_creation_audit_audit_id_seq TO evolve_evidence_runtime"
+        env:
+          PGHOST: localhost
+          PGDATABASE: evolve_test
+          PGUSER: postgres
+          PGPASSWORD: postgres
       - run: EVOLVE_EVIDENCE_DATABASE_URL=postgres://evolve_evidence_runtime:test_only_password@localhost:5432/evolve_test node tests/integration/evidence-driver-postgres.mjs
       - run: bash tests/integration/evidence-backup-restore.sh
