@@ -20,6 +20,7 @@ jobs:
       - run: node --test tests/assess-evidence-sql.test.mjs
       - run: node --test tests/assess-evidence-postgres.test.mjs
       - run: node --test tests/assess-evidence-route-contract.test.mjs
+      - run: node --test tests/assess-evidence-http.test.mjs
       - run: node --test tests/assess-nextdrop-reference.test.mjs
       - run: node --test tests/assess-execute-handoff.test.mjs
       - run: npm run test:e2e
