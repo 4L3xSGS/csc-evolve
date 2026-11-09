@@ -9,7 +9,7 @@ const mod = { exports: {} };
 new Function("module", "exports", js)(mod, mod.exports);
 const { validateAssessReviewDecision } = mod.exports;
 const base = {
-  objectiveId: "obj-1", tenantId: "tenant-a", reviewerId: "reviewer-1",
+  objectiveId: "obj-1", idempotencyKey: "review-request-001", tenantId: "tenant-a", reviewerId: "reviewer-1",
   decision: "approved", rationale: "Evidence reviewed", evidenceRefs: ["evidence-1"],
   recommendationFingerprint: "fingerprint-1",
 };
@@ -21,3 +21,5 @@ test("decision without evidence is rejected", () => assert.equal(check({ ...base
 test("decision without rationale is rejected", () => assert.equal(check({ ...base, rationale: " " }).valid, false));
 test("missing fingerprint is rejected", () => assert.equal(check({ ...base, recommendationFingerprint: "" }).valid, false));
 test("unsupported decision is rejected", () => assert.equal(check({ ...base, decision: "pending" }).valid, false));
+
+test("missing idempotency key is rejected", () => assert.equal(check({ ...base, idempotencyKey: "" }).valid, false));
