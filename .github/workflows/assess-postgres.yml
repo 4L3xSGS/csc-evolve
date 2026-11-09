@@ -43,6 +43,10 @@ jobs:
       - name: Set up non-owner runtime role for TypeScript adapter
         run: |
           psql -X -v ON_ERROR_STOP=1 -c "ALTER ROLE evolve_review_runtime WITH PASSWORD 'ci-runtime-only'"
+      - name: Apply proposed F1 authorization schema and test fixtures to disposable database
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f docs/assess/assess-review-f1-authorization-migration.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/assess-review-f1-fixtures.sql
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -53,3 +57,8 @@ jobs:
           PG_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/evolve_assess_test
           PG_RUNTIME_URL: postgresql://evolve_review_runtime:ci-runtime-only@localhost:5432/evolve_assess_test
         run: node --test tests/integration/assess-review-adapter.pg.test.mjs
+      - name: Run F1 TypeScript authorization adapters against real PostgreSQL
+        env:
+          PG_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/evolve_assess_test
+          PG_RUNTIME_URL: postgresql://evolve_review_runtime:ci-runtime-only@localhost:5432/evolve_assess_test
+        run: node --test tests/integration/assess-review-f1.pg.test.mjs
