@@ -1,0 +1,54 @@
+/**
+ * PostgreSQL transaction adapter contract for ASSESS reviews.
+ * Requires a caller-owned tenant-scoped transaction and parameterized queries.
+ * No database connection is created here.
+ */
+import type { AssessReviewDecision } from "./assess-review-decision";
+import type { ReviewAuditStore } from "./assess-review-service";
+
+export interface PgQueryResult<T> { rows: T[] }
+export interface PgTransactionClient {
+  query<T = Record<string, unknown>>(sql: string, values?: readonly unknown[]): Promise<PgQueryResult<T>>;
+}
+export interface PgTransactionRunner {
+  transaction<T>(fn: (client: PgTransactionClient) => Promise<T>): Promise<T>;
+}
+
+const safeId = (value: unknown) => typeof value === "string" && value.trim().length > 0 && value.length <= 256;
+
+/**
+ * Requires pre-provisioned tables and RLS policies:
+ * assess_review_decisions(id, tenant_id, objective_id, reviewer_id,
+ *   decision, rationale, recommendation_fingerprint, evidence_refs)
+ * assess_review_audit(id, tenant_id, review_id, reviewer_id, event_type)
+ * Runner must BEGIN/COMMIT/ROLLBACK atomically and set trusted tenant context.
+ */
+export function createPgAssessReviewAuditStore(runner: PgTransactionRunner): ReviewAuditStore {
+  return {
+    async saveDecisionAndAuditAtomically(input: AssessReviewDecision) {
+      if (!runner || typeof runner.transaction !== "function") throw Error("Transaction runner unavailable");
+      return runner.transaction(async client => {
+        const review = await client.query<{ id: string }>(
+          `INSERT INTO assess_review_decisions
+           (tenant_id, objective_id, reviewer_id, decision, rationale, recommendation_fingerprint, evidence_refs)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+           RETURNING id`,
+          [input.tenantId, input.objectiveId, input.reviewerId, input.decision,
+            input.rationale, input.recommendationFingerprint, JSON.stringify(input.evidenceRefs)],
+        );
+        const recordId = review.rows[0]?.id;
+        if (!safeId(recordId)) throw Error("Decision insert did not return id");
+        const audit = await client.query<{ id: string }>(
+          `INSERT INTO assess_review_audit
+           (tenant_id, review_id, reviewer_id, event_type)
+           VALUES ($1, $2, $3, $4)
+           RETURNING id`,
+          [input.tenantId, recordId, input.reviewerId, "assess_review_" + input.decision],
+        );
+        const auditId = audit.rows[0]?.id;
+        if (!safeId(auditId)) throw Error("Audit insert did not return id");
+        return { recordId, auditId };
+      });
+    },
+  };
+}
