@@ -11,7 +11,7 @@ export interface PgTransactionClient {
   query<T = Record<string, unknown>>(sql: string, values?: readonly unknown[]): Promise<PgQueryResult<T>>;
 }
 export interface PgTransactionRunner {
-  transaction<T>(tenantId: string, fn: (client: PgTransactionClient) => Promise<T>): Promise<T>;
+  transaction<T>(tenantId: string, actorId: string, fn: (client: PgTransactionClient) => Promise<T>): Promise<T>;
 }
 
 const safeId = (value: unknown) => typeof value === "string" && value.trim().length > 0 && value.length <= 256;
@@ -21,13 +21,13 @@ const safeId = (value: unknown) => typeof value === "string" && value.trim().len
  * assess_review_decisions(id, tenant_id, objective_id, reviewer_id,
  *   decision, rationale, recommendation_fingerprint, evidence_refs)
  * assess_review_audit(id, tenant_id, review_id, reviewer_id, event_type)
- * Runner must BEGIN/COMMIT/ROLLBACK atomically and set trusted tenant context.\n * Runner must reject untrusted tenant IDs and set RLS context using SET LOCAL.
+ * Runner must BEGIN/COMMIT/ROLLBACK atomically and set trusted tenant and actor context.\n * Runner must reject untrusted tenant IDs and set RLS context using SET LOCAL.
  */
 export function createPgAssessReviewAuditStore(runner: PgTransactionRunner): ReviewAuditStore {
   return {
     async saveDecisionAndAuditAtomically(input: AssessReviewDecision) {
       if (!runner || typeof runner.transaction !== "function") throw Error("Transaction runner unavailable");
-      return runner.transaction(input.tenantId, async client => {
+      return runner.transaction(input.tenantId, input.reviewerId, async client => {
         const review = await client.query<{ id: string }>(
           `INSERT INTO assess_review_decisions
            (tenant_id, objective_id, reviewer_id, decision, rationale, recommendation_fingerprint, evidence_refs)
