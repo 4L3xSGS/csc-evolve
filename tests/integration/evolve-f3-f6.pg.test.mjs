@@ -132,3 +132,61 @@ test("NextDrop integrated F3→F4→F5→F6→F3 with fixture-only human decisio
  const next=await admin.query("SELECT status FROM evolve_cases WHERE id=$1",[nextCaseId]);
  assert.equal(next.rows[0].status,"draft");
 });
+
+
+const {handleEvolveF3F4Post}=load("evolve-f3-f4-http");
+const {handleMonitorOptimizePost}=load("evolve-f5-f6-http");
+const origin="https://evolve.test.invalid";
+function httpRequest(operation,payload,options={}){
+ return new Request("https://evolve.test.invalid/api/evolve/"+(operation.startsWith("monitor.")||operation.startsWith("optimize.")?"monitor-optimize":"lifecycle")+"?objectiveId=f1-obj-a",{
+  method:"POST",headers:{"origin":options.origin??origin,"content-type":"application/json","sec-fetch-site":options.site??"same-origin"},
+  body:JSON.stringify({operation,...payload})
+ });
+}
+const f34={allowedOrigins:[origin],authenticate:async()=>principal,
+ createAssessCase:adapter.createAssessCase,createExecuteAction:adapter.createExecuteAction};
+const f56={allowedOrigins:[origin],authenticate:async()=>principal,
+ createMetric:monitoring.createMetric,recordObservation:monitoring.recordObservation,proposeOptimization:monitoring.proposeOptimization};
+test("NextDrop HTTP F3→F4→F5→F6 persists through real PostgreSQL with simulated Auth0/F1",async()=>{
+ const c=await handleEvolveF3F4Post(httpRequest("assess.create",{id:"nextdrop-http-case",title:"NextDrop SLA 86 vs 95",evidenceRefs:["evolve-observation-source"]}),f34);
+ assert.equal(c.status,201);
+ const denied=await handleEvolveF3F4Post(httpRequest("execute.create",{id:"nextdrop-http-early",caseId:"nextdrop-http-case",description:"Early action",ownerId:principal.actorId}),f34);
+ assert.equal(denied.status,403);
+ const missing=await admin.query("SELECT count(*)::int AS n FROM evolve_actions WHERE id='nextdrop-http-early'");
+ assert.equal(missing.rows[0].n,0);
+ // Human decision is simulated only in disposable fixture; HTTP approval is not implemented.
+ await admin.query("UPDATE evolve_cases SET status='approved' WHERE id='nextdrop-http-case'");
+ const a=await handleEvolveF3F4Post(httpRequest("execute.create",{id:"nextdrop-http-action",caseId:"nextdrop-http-case",description:"Optimize receiving",ownerId:principal.actorId}),f34);
+ assert.equal(a.status,201);
+ const m=await handleMonitorOptimizePost(httpRequest("monitor.metric.create",{id:"nextdrop-http-sla",caseId:"nextdrop-http-case",name:"SLA",unit:"%",baseline:86,target:95,direction:"increase"}),f56);
+ assert.equal(m.status,201);
+ const o=await handleMonitorOptimizePost(httpRequest("monitor.observation.record",{id:"nextdrop-http-obs",metricId:"nextdrop-http-sla",value:90,sourceRef:"evolve-observation-source",measuredAt:"2026-11-09T12:00:00Z"}),f56);
+ assert.equal(o.status,201);
+ const p=await handleMonitorOptimizePost(httpRequest("optimize.proposal.create",{id:"nextdrop-http-opt",caseId:"nextdrop-http-case",rationale:"SLA 90 below 95 target"}),f56);
+ assert.equal(p.status,201);
+ assert.equal((await p.json()).requiresHumanApproval,true);
+ assert.equal((await admin.query("SELECT decision FROM evolve_optimizations WHERE id='nextdrop-http-opt'")).rows[0].decision,"proposed");
+ const events=await admin.query("SELECT event_type FROM evolve_audit WHERE entity_id=ANY($1::text[]) ORDER BY id",[["nextdrop-http-case","nextdrop-http-action","nextdrop-http-sla","nextdrop-http-obs","nextdrop-http-opt"]]);
+ assert.deepEqual(events.rows.map(x=>x.event_type),["assess.case.created","execute.action.created","monitor.metric.created","monitor.observation.recorded","optimize.proposal.created"]);
+});
+test("NextDrop HTTP rejects CSRF, absent Auth0, F1 denial, forged tenant and unregistered evidence",async()=>{
+ const draft={id:"nextdrop-http-security",title:"No persistence"};
+ const forbidden=await handleEvolveF3F4Post(httpRequest("assess.create",draft,{origin:"https://evil.invalid"}),f34);
+ assert.equal(forbidden.status,403);
+ const crossSite=await handleEvolveF3F4Post(httpRequest("assess.create",draft,{site:"cross-site"}),f34);
+ assert.equal(crossSite.status,403);
+ const anonymous=await handleEvolveF3F4Post(httpRequest("assess.create",draft),{...f34,authenticate:async()=>null});
+ assert.equal(anonymous.status,401);
+ const forged=await handleEvolveF3F4Post(httpRequest("assess.create",{...draft,tenantId:"f1-tenant-b"}),f34);
+ assert.equal(forged.status,403);
+ const deniedActor=await handleEvolveF3F4Post(httpRequest("assess.create",draft),{...f34,authenticate:async()=>({...principal,actorId:"f1-reviewer-other"})});
+ assert.equal(deniedActor.status,403);
+ const badEvidence=await handleMonitorOptimizePost(httpRequest("monitor.observation.record",{id:"nextdrop-http-invalid-obs",metricId:"nextdrop-http-sla",value:91,sourceRef:"unknown-source",measuredAt:"2026-11-09T12:00:00Z"}),f56);
+ assert.equal(badEvidence.status,403);
+ const forgedDecision=await handleMonitorOptimizePost(httpRequest("optimize.proposal.create",{id:"nextdrop-http-forged",caseId:"nextdrop-http-case",rationale:"Forbidden",decision:"approved"}),f56);
+ assert.equal(forgedDecision.status,403);
+ const absent=await admin.query("SELECT count(*)::int AS n FROM evolve_cases WHERE id='nextdrop-http-security'");
+ assert.equal(absent.rows[0].n,0);
+ const noObs=await admin.query("SELECT count(*)::int AS n FROM evolve_observations WHERE id='nextdrop-http-invalid-obs'");
+ assert.equal(noObs.rows[0].n,0);
+});
