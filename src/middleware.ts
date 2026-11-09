@@ -12,6 +12,10 @@ export function isAuth0Configured() {
 }
 
 export async function middleware(request: NextRequest) {
+  // CI-only browser rendering of the workspace; never enabled in production or for APIs.
+  if (process.env.NODE_ENV === "development" && process.env.CI === "true" &&
+      process.env.EVOLVE_BROWSER_TEST_MODE === "true" && request.method === "GET" &&
+      request.nextUrl.pathname === "/workspace/ciclo") return NextResponse.next();
   if (!isAuth0Configured()) {
     if (request.nextUrl.pathname.startsWith("/auth/") ||
         request.nextUrl.pathname === "/workspace" ||
