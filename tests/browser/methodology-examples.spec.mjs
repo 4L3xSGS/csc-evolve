@@ -1,16 +1,17 @@
 import {test,expect} from "@playwright/test";
+import {mkdirSync} from "node:fs";
 const stages=["assess","execute","monitor","optimize"];
 for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",width:1440,height:900}]){
  test.describe("Methodology examples "+viewport.name,()=>{
   test.use({viewport:{width:viewport.width,height:viewport.height}});
   for(const stage of stages){
    test(stage+" shows all 3 products and their individual technique examples",async({page})=>{
+    mkdirSync("test-results/methodology-evidence",{recursive:true});
     const errors=[];
     page.on("pageerror",e=>errors.push(e.message));
     const response=await page.goto("/jornada/"+stage,{waitUntil:"domcontentloaded"});
     expect(response?.status()).toBe(200);
-    const section=page.locator("section").filter({has:page.locator("h2", {hasText:"Produtos e metodologias"})}).last();
-    const buttons=section.getByRole("button",{name:"Ver exemplo de aplicação"});
+    const buttons=page.getByRole("button",{name:"Ver exemplo de aplicação"});
     await expect(buttons).toHaveCount(3);
     for(let i=0;i<3;i++){
      const button=buttons.nth(i);
