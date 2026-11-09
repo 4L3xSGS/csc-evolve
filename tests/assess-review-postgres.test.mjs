@@ -12,7 +12,7 @@ function load(name) {
   return mod.exports;
 }
 const { createPgAssessReviewAuditStore } = load("assess-review-postgres");
-const input = { objectiveId: "objective-1", tenantId: "tenant-1", reviewerId: "reviewer-1", decision: "approved", rationale: "Reviewed", recommendationFingerprint: "sha", evidenceRefs: ["ev-1"] };
+const input = { objectiveId: "objective-1", idempotencyKey: "review-request-001", tenantId: "tenant-1", reviewerId: "reviewer-1", decision: "approved", rationale: "Reviewed", recommendationFingerprint: "sha", evidenceRefs: ["ev-1"] };
 
 test("decision and audit execute in same transaction with bound parameters", async () => {
   const queries = [];
@@ -26,6 +26,7 @@ test("decision and audit execute in same transaction with bound parameters", asy
   assert.match(queries[0].sql, /\$1/);
   assert.equal(queries[0].values[0], "tenant-1");
   assert.equal(queries[1].values[1], "review-1");
+  assert.equal(queries[0].values[7], "review-request-001");
 });
 test("missing audit receipt aborts transaction callback", async () => {
   const runner = { transaction: async (_tenantId, _actorId, fn) => fn({ query: async sql => ({ rows: [{ id: sql.includes("assess_review_audit") ? "" : "review-1" }] }) }) };
