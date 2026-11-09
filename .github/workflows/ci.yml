@@ -38,3 +38,33 @@ jobs:
       - run: node --test tests/evolve-ai-*.test.mjs
       - run: node --test tests/nextdrop-showcase.test.mjs
       - run: npm run build
+
+  lifecycle-browser:
+    if: github.ref == 'refs/heads/feat/agent-orchestration-contract' || github.head_ref == 'feat/agent-orchestration-contract'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium for isolated desktop/mobile tests
+        run: npx playwright install --with-deps chromium
+      - name: Test F3-F6 workspace against local branch server
+        env:
+          CI: 'true'
+        run: npx playwright test --config playwright.lifecycle.config.mjs
+      - name: Upload Playwright evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evolve-f3-f6-local-browser-${{ github.run_number }}
+          path: |
+            test-results/lifecycle-html/
+            test-results/lifecycle-artifacts/
+          if-no-files-found: warn
+          retention-days: 7
