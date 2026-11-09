@@ -72,3 +72,13 @@ test("PG16 F6 persists only a proposed optimization, with audit",async()=>{
  assert.equal(r.rows[0].decision,"proposed");
  await assert.rejects(monitoring.proposeOptimization(principal,{id:"evolve-denied-opt",caseId:"evolve-draft-a",rationale:"Not approved"}));
 });
+
+test("PG16 F3 persists only authorized evidence with its case",async()=>{
+ const id=await adapter.createAssessCase(principal,{id:"evolve-evidence-case",title:"Evidence-based diagnostic",evidenceRefs:["evolve-observation-source"]});
+ assert.equal(id,"evolve-evidence-case");
+ const r=await admin.query("SELECT source_ref FROM evolve_evidence WHERE case_id=$1",["evolve-evidence-case"]);
+ assert.deepEqual(r.rows.map(x=>x.source_ref),["evolve-observation-source"]);
+ await assert.rejects(adapter.createAssessCase(principal,{id:"evolve-bad-evidence-case",title:"Denied evidence",evidenceRefs:["missing-source"]}));
+ const absent=await admin.query("SELECT count(*)::int AS n FROM evolve_cases WHERE id='evolve-bad-evidence-case'");
+ assert.equal(absent.rows[0].n,0);
+});
