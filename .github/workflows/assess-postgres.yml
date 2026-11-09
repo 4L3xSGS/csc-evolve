@@ -87,7 +87,7 @@ jobs:
           APP_BASE_URL: http://127.0.0.1:3217
           EVOLVE_HTTP_TEST_BASE: http://127.0.0.1:3217
         run: |
-          npm run build
+          timeout 240s npm run build
           npm run start -- --hostname 127.0.0.1 --port 3217 > /tmp/evolve-next-http.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true; cat /tmp/evolve-next-http.log' EXIT
@@ -95,4 +95,4 @@ jobs:
             if curl --silent --fail http://127.0.0.1:3217/workspace >/dev/null; then break; fi
             sleep 2
           done
-          node --test tests/integration/evolve-next-server-http.pg.test.mjs
+          timeout 120s node --test tests/integration/evolve-next-server-http.pg.test.mjs
