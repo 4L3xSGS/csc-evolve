@@ -74,7 +74,7 @@ test("missing trusted adapters returns 503 without write", async () => {
 test("invalid JSON is rejected", async () => {
   const { deps } = dependencies();
   const req = new Request("http://localhost/api/assess/reviews", { method: "POST",
-    headers: { "content-type": "application/json" }, body: "{invalid" });
+    headers: { "content-type": "application/json", origin: "https://evolve.example" }, body: "{invalid" });
   assert.equal((await handleAssessReviewPost(req, deps)).status, 400);
 });
 
