@@ -14,3 +14,6 @@ O adaptador implementa `ReviewAuditStore` usando um `PgTransactionRunner` injeta
 5. Só então conectar rota HTTP e interface; manter a UI demonstrativa separada até homologação.
 
 Não realizar publicação de produção Vercel sem solicitação explícita.
+
+## Endurecimento do isolamento por tenant
+O contrato PgTransactionRunner agora recebe explicitamente tenantId como primeiro argumento da transação. O runner real DEVE verificar que o tenant deriva da identidade autenticada e estabelecer contexto RLS com SET LOCAL dentro da mesma transação, com função de autorização adequada, sem aceitar tenant arbitrário do navegador. A suíte de contrato verifica o tenant repassado; não comprova aplicação de RLS em PostgreSQL real. Não considerar F1 reconciliado até inspeção do esquema/migrações da branch correta e testes integrados.
