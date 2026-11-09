@@ -40,3 +40,13 @@ test("F3 blocks unauthorized scope before recommendation", () => {
   assert.equal(assessCase({ scope, authenticated: { ...scope, actorId: "other" }, diagnostic }).status, "blocked");
   assert.equal(assessCase({ scope, authenticated: scope, diagnostic }).status, "awaiting_human_review");
 });
+
+const { proposeOptimization } = load("evolve-f5-f6-services");
+test("F6 requires evidence and human review before optimization", () => {
+ const metric = { ...scope, id: "sla", unit: "%", baseline: 86, target: 95, direction: "increase" };
+ const observation = { ...scope, metricId: "sla", value: 90, measuredAt: "2026-11-09", sourceRef: "ev-sla" };
+ const base = { scope, metric, observation, rationale: "SLA below target", evidenceRefs: ["ev-sla"] };
+ assert.deepEqual(proposeOptimization(base), { status: "awaiting_human_review", targetMet: false, delta: -5, requiresHumanApproval: true });
+ assert.equal(proposeOptimization({ ...base, evidenceRefs: [] }).status, "needs_evidence");
+ assert.equal(proposeOptimization({ ...base, observation: { ...observation, tenantId: "other" } }).status, "blocked");
+});
