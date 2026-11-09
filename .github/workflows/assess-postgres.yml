@@ -62,3 +62,12 @@ jobs:
           PG_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/evolve_assess_test
           PG_RUNTIME_URL: postgresql://evolve_review_runtime:ci-runtime-only@localhost:5432/evolve_assess_test
         run: node --test tests/integration/assess-review-f1.pg.test.mjs
+      - name: Apply F3-F6 shared migration and test fixtures to disposable PostgreSQL 16
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f docs/architecture/evolve-f3-f6-migration.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/evolve-f3-f6-fixtures.sql
+      - name: Verify F3-F6 persistence, RLS, metrics and optimization in PostgreSQL 16
+        env:
+          PG_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/evolve_assess_test
+          PG_RUNTIME_URL: postgresql://evolve_review_runtime:ci-runtime-only@localhost:5432/evolve_assess_test
+        run: node --test tests/integration/evolve-f3-f6.pg.test.mjs
