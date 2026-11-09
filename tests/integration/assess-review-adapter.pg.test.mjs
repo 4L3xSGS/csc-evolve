@@ -59,7 +59,7 @@ test("real concurrent adapter calls converge on one receipt", async () => {
   assert.deepEqual(counts.rows[0], { decisions: 1, audits: 1 });
 });
 
-test("RLS rejects spoofed tenant context and does not leak pooled session", async () => {
+test("tenant isolation and transaction-local context do not leak pooled session", async () => {
   const bad = { ...base, tenantId: "tenant-other", idempotencyKey: "ts-e2e-other" };
   const receipt = await store.saveDecisionAndAuditAtomically(bad);
   assert.ok(receipt.auditId);
