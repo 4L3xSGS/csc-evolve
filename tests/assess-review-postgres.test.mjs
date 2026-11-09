@@ -35,3 +35,45 @@ test("missing audit receipt aborts transaction callback", async () => {
 test("missing transaction runner rejects", async () => {
   await assert.rejects(() => createPgAssessReviewAuditStore(null).saveDecisionAndAuditAtomically(input), /runner unavailable/);
 });
+
+test("identical replay returns original decision and audit without new audit", async () => {
+  const queries = [];
+  const runner = { transaction: async (_tenant, _actor, fn) => fn({ query: async (sql, values) => {
+    queries.push({ sql, values });
+    if (sql.includes("INSERT INTO assess_review_decisions")) return { rows: [] };
+    if (sql.includes("SELECT d.id::text")) return { rows: [{
+      id: "review-original", audit_id: "audit-original", objective_id: input.objectiveId,
+      reviewer_id: input.reviewerId, decision: input.decision, rationale: input.rationale,
+      recommendation_fingerprint: input.recommendationFingerprint, evidence_refs: input.evidenceRefs,
+    }] };
+    throw Error("Replay must not write another audit");
+  } }) };
+  assert.deepEqual(await createPgAssessReviewAuditStore(runner).saveDecisionAndAuditAtomically(input),
+    { recordId: "review-original", auditId: "audit-original" });
+  assert.equal(queries.length, 2);
+  assert.match(queries[0].sql, /ON CONFLICT/);
+  assert.equal(queries[1].values[2], input.reviewerId);
+});
+test("replay with altered payload fails closed", async () => {
+  const runner = { transaction: async (_tenant, _actor, fn) => fn({ query: async sql => {
+    if (sql.includes("INSERT INTO assess_review_decisions")) return { rows: [] };
+    return { rows: [{ id: "original", audit_id: "audit", objective_id: input.objectiveId,
+      reviewer_id: input.reviewerId, decision: "rejected", rationale: input.rationale,
+      recommendation_fingerprint: input.recommendationFingerprint, evidence_refs: input.evidenceRefs }] };
+  } }) };
+  await assert.rejects(() => createPgAssessReviewAuditStore(runner).saveDecisionAndAuditAtomically(input), /payload differs/);
+});
+test("replay without audit receipt fails closed", async () => {
+  const runner = { transaction: async (_tenant, _actor, fn) => fn({ query: async sql => {
+    if (sql.includes("INSERT INTO assess_review_decisions")) return { rows: [] };
+    return { rows: [{ id: "original", audit_id: null, objective_id: input.objectiveId,
+      reviewer_id: input.reviewerId, decision: input.decision, rationale: input.rationale,
+      recommendation_fingerprint: input.recommendationFingerprint, evidence_refs: input.evidenceRefs }] };
+  } }) };
+  await assert.rejects(() => createPgAssessReviewAuditStore(runner).saveDecisionAndAuditAtomically(input), /audit receipt unavailable/);
+});
+test("replay from a different reviewer has no visible receipt", async () => {
+  const runner = { transaction: async (_tenant, _actor, fn) => fn({ query: async sql =>
+    ({ rows: sql.includes("INSERT INTO assess_review_decisions") ? [] : [] }) }) };
+  await assert.rejects(() => createPgAssessReviewAuditStore(runner).saveDecisionAndAuditAtomically(input), /original receipt unavailable/);
+});
