@@ -118,7 +118,7 @@ test("NextDrop integrated F3→F4→F5→F6→F3 with fixture-only human decisio
  try{
   const approved=await optimizationClient.query("UPDATE evolve_optimizations SET decision='approved' WHERE id=$1 AND decision='proposed' RETURNING id",[proposalId]);
   assert.equal(approved.rowCount,1);
-  await admin.query("INSERT INTO evolve_audit(tenant_id,objective_id,entity_id,actor_id,event_type,payload) VALUES($1,$2,$3,$4,$5,$6::jsonb)",[principal.tenantId,principal.objectiveId,proposalId,"ci-fixture-human-reviewer","optimize.proposal.approved",JSON.stringify({testFixture:true})]);
+  await optimizationClient.query("INSERT INTO evolve_audit(tenant_id,objective_id,entity_id,actor_id,event_type,payload) VALUES($1,$2,$3,$4,$5,$6::jsonb)",[principal.tenantId,principal.objectiveId,proposalId,"ci-fixture-human-reviewer","optimize.proposal.approved",JSON.stringify({testFixture:true})]);
   await optimizationClient.query("COMMIT");
  }catch(e){await optimizationClient.query("ROLLBACK");throw e;}finally{optimizationClient.release();}
  assert.equal(await adapter.createAssessCase(principal,{id:nextCaseId,title:"NextDrop: next ASSESS iteration",evidenceRefs:["evolve-observation-source"]}),nextCaseId);
