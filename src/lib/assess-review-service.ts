@@ -12,8 +12,11 @@ export interface AuthenticatedReviewPrincipal {
   reviewerId: string;
   permissions: readonly string[];
 }
+export interface ReviewObjectiveStore {
+  objectiveBelongsToTenantAndReviewer(tenantId: string, objectiveId: string, reviewerId: string): Promise<boolean>;
+}
 export interface ReviewEvidenceStore {
-  evidenceBelongsToTenant(tenantId: string, evidenceRefs: readonly string[]): Promise<boolean>;
+  evidenceBelongsToObjective(tenantId: string, objectiveId: string, evidenceRefs: readonly string[]): Promise<boolean>;
 }
 export interface ReviewDecisionStore {
   saveDecisionAtomically(input: AssessReviewDecision): Promise<{ recordId: string }>;
@@ -42,6 +45,7 @@ export async function submitAssessReview(
   principal: AuthenticatedReviewPrincipal,
   evidenceStore: ReviewEvidenceStore,
   transactionStore: ReviewAuditStore,
+  objectiveStore?: ReviewObjectiveStore,
 ): Promise<ReviewSubmissionResult> {
   if (!principal || !validIdentifier(principal.tenantId) ||
       !validIdentifier(principal.reviewerId) || !Array.isArray(principal.permissions) ||
@@ -52,12 +56,15 @@ export async function submitAssessReview(
   if (!validation.valid)
     return { status: "rejected", reason: validation.issues.join("; ") };
 
-  if (!evidenceStore || typeof evidenceStore.evidenceBelongsToTenant !== "function" ||
+  if (!objectiveStore || typeof objectiveStore.objectiveBelongsToTenantAndReviewer !== "function" ||
+      !evidenceStore || typeof evidenceStore.evidenceBelongsToObjective !== "function" ||
       !transactionStore || typeof transactionStore.saveDecisionAndAuditAtomically !== "function")
     return { status: "rejected", reason: "Required persistence dependencies unavailable" };
 
   try {
-    if (!(await evidenceStore.evidenceBelongsToTenant(principal.tenantId, input.evidenceRefs)))
+    if (!(await objectiveStore.objectiveBelongsToTenantAndReviewer(principal.tenantId, input.objectiveId, principal.reviewerId)))
+      return { status: "rejected", reason: "Objective is not authorized for reviewer" };
+    if (!(await evidenceStore.evidenceBelongsToObjective(principal.tenantId, input.objectiveId, input.evidenceRefs)))
       return { status: "rejected", reason: "Evidence is not authorized for tenant" };
     const saved = await transactionStore.saveDecisionAndAuditAtomically(input);
     if (!validIdentifier(saved?.recordId) || !validIdentifier(saved?.auditId))
