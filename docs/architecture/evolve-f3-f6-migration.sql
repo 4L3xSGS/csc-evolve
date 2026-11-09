@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS public.evolve_optimizations (
  case_id text NOT NULL, rationale text NOT NULL,
  decision text NOT NULL DEFAULT 'proposed'
  CHECK (decision IN ('proposed','approved','rejected','needs_evidence')),
- proposed_next_objective_id text, created_by text NOT NULL,
+ proposed_next_objective_id text, version integer NOT NULL DEFAULT 1 CHECK(version>0), created_by text NOT NULL,
  FOREIGN KEY (tenant_id,objective_id,case_id) REFERENCES public.evolve_cases(tenant_id,objective_id,id)
 );
 DO $evolve_rls$
