@@ -82,3 +82,51 @@ test("PG16 F3 persists only authorized evidence with its case",async()=>{
  const absent=await admin.query("SELECT count(*)::int AS n FROM evolve_cases WHERE id='evolve-bad-evidence-case'");
  assert.equal(absent.rows[0].n,0);
 });
+
+
+test("NextDrop integrated F3→F4→F5→F6→F3 with fixture-only human decisions and audit",async()=>{
+ const prefix="nextdrop-integration";
+ const caseId=prefix+"-assess";
+ const actionId=prefix+"-execute";
+ const metricId=prefix+"-sla";
+ const observationId=prefix+"-observation";
+ const proposalId=prefix+"-proposal";
+ const nextCaseId=prefix+"-reassess";
+ // Evidence belongs to the authorized F1 objective.
+ assert.equal(await adapter.createAssessCase(principal,{id:caseId,title:"NextDrop: SLA 86% vs target 95%",evidenceRefs:["evolve-observation-source"]}),caseId);
+ await assert.rejects(adapter.createExecuteAction(principal,{id:prefix+"-early-action",caseId,description:"Premature execution",ownerId:principal.actorId}));
+ const early=await admin.query("SELECT count(*)::int AS n FROM evolve_actions WHERE id=$1",[prefix+"-early-action"]);
+ assert.equal(early.rows[0].n,0);
+ // Simulated human approval in disposable CI fixture; not a production approval endpoint.
+ await admin.query("BEGIN");
+ try{
+  const approved=await admin.query("UPDATE evolve_cases SET status='approved',version=version+1 WHERE id=$1 AND status='draft' RETURNING id",[caseId]);
+  assert.equal(approved.rowCount,1);
+  await admin.query("INSERT INTO evolve_audit(tenant_id,objective_id,entity_id,actor_id,event_type,payload) VALUES($1,$2,$3,$4,$5,$6::jsonb)",[principal.tenantId,principal.objectiveId,caseId,"ci-fixture-human-reviewer","assess.case.approved",JSON.stringify({testFixture:true})]);
+  await admin.query("COMMIT");
+ }catch(e){await admin.query("ROLLBACK");throw e;}
+ assert.equal(await adapter.createExecuteAction(principal,{id:actionId,caseId,description:"Improve NextDrop routing and receiving",ownerId:principal.actorId}),actionId);
+ assert.equal(await monitoring.createMetric(principal,{id:metricId,caseId,name:"On-time SLA",unit:"%",baseline:86,target:95,direction:"increase"}),metricId);
+ assert.equal(await monitoring.recordObservation(principal,{id:observationId,metricId,value:90,sourceRef:"evolve-observation-source",measuredAt:"2026-11-09T12:00:00Z"}),observationId);
+ assert.equal(await monitoring.proposeOptimization(principal,{id:proposalId,caseId,rationale:"Measured SLA 90% remains below target 95%; reassess bottlenecks"}),proposalId);
+ const before=await admin.query("SELECT decision FROM evolve_optimizations WHERE id=$1",[proposalId]);
+ assert.equal(before.rows[0].decision,"proposed");
+ // Fixture-only human decision, with explicit audit. Production approval service remains pending.
+ await admin.query("BEGIN");
+ try{
+  const approved=await admin.query("UPDATE evolve_optimizations SET decision='approved' WHERE id=$1 AND decision='proposed' RETURNING id",[proposalId]);
+  assert.equal(approved.rowCount,1);
+  await admin.query("INSERT INTO evolve_audit(tenant_id,objective_id,entity_id,actor_id,event_type,payload) VALUES($1,$2,$3,$4,$5,$6::jsonb)",[principal.tenantId,principal.objectiveId,proposalId,"ci-fixture-human-reviewer","optimize.proposal.approved",JSON.stringify({testFixture:true})]);
+  await admin.query("COMMIT");
+ }catch(e){await admin.query("ROLLBACK");throw e;}
+ assert.equal(await adapter.createAssessCase(principal,{id:nextCaseId,title:"NextDrop: next ASSESS iteration",evidenceRefs:["evolve-observation-source"]}),nextCaseId);
+ const audit=await admin.query("SELECT entity_id,event_type,actor_id FROM evolve_audit WHERE entity_id=ANY($1::text[]) ORDER BY id",[ [caseId,actionId,metricId,observationId,proposalId,nextCaseId] ]);
+ assert.deepEqual(audit.rows.map(r=>r.event_type),[
+  "assess.case.created","assess.case.approved","execute.action.created",
+  "monitor.metric.created","monitor.observation.recorded",
+  "optimize.proposal.created","optimize.proposal.approved","assess.case.created"
+ ]);
+ assert.equal(audit.rows.filter(r=>r.actor_id==="ci-fixture-human-reviewer").length,2);
+ const next=await admin.query("SELECT status FROM evolve_cases WHERE id=$1",[nextCaseId]);
+ assert.equal(next.rows[0].status,"draft");
+});
