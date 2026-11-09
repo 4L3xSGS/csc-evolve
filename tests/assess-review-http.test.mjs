@@ -17,13 +17,14 @@ const payload = { objectiveId: "obj-1", idempotencyKey: "key-1", decision: "appr
   rationale: "Reviewed", recommendationFingerprint: "sha", evidenceRefs: ["ev-1"] };
 function makeRequest(body = payload, method = "POST") {
   return new Request("http://localhost/api/assess/reviews", {
-    method, headers: { "content-type": "application/json" }, body: method === "POST" ? JSON.stringify(body) : undefined
+    method, headers: { "content-type": "application/json", origin: "https://evolve.example" }, body: method === "POST" ? JSON.stringify(body) : undefined
   });
 }
 function dependencies() {
   const calls = { objectives: 0, evidence: 0, writes: 0 };
   return { calls, deps: {
     authenticate: async () => principal,
+    allowedOrigins: ["https://evolve.example"],
     objectives: { objectiveBelongsToTenantAndReviewer: async () => { calls.objectives++; return true; } },
     evidence: { evidenceBelongsToObjective: async () => { calls.evidence++; return true; } },
     audit: { saveDecisionAndAuditAtomically: async () => { calls.writes++; return { recordId: "r1", auditId: "a1" }; } }
@@ -75,4 +76,27 @@ test("invalid JSON is rejected", async () => {
   const req = new Request("http://localhost/api/assess/reviews", { method: "POST",
     headers: { "content-type": "application/json" }, body: "{invalid" });
   assert.equal((await handleAssessReviewPost(req, deps)).status, 400);
+});
+
+test("missing Origin rejects before authentication or persistence", async () => {
+  const { deps, calls } = dependencies();
+  const req = new Request("https://evolve.example/api/assess/reviews", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload)
+  });
+  assert.equal((await handleAssessReviewPost(req, deps)).status, 403);
+  assert.equal(calls.writes, 0);
+});
+test("foreign Origin and cross-site fetch metadata reject", async () => {
+  const { deps, calls } = dependencies();
+  const foreign = new Request("https://evolve.example/api/assess/reviews", {
+    method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" },
+    body: JSON.stringify(payload)
+  });
+  assert.equal((await handleAssessReviewPost(foreign, deps)).status, 403);
+  const cross = new Request("https://evolve.example/api/assess/reviews", {
+    method: "POST", headers: { "content-type": "application/json",
+      origin: "https://evolve.example", "sec-fetch-site": "cross-site" }, body: JSON.stringify(payload)
+  });
+  assert.equal((await handleAssessReviewPost(cross, deps)).status, 403);
+  assert.equal(calls.writes, 0);
 });
