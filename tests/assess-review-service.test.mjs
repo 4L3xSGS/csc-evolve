@@ -13,7 +13,7 @@ function load(name) {
 }
 const { submitAssessReview } = load("assess-review-service");
 const decision = {
-  objectiveId: "obj", tenantId: "tenant-a", reviewerId: "reviewer-a",
+  objectiveId: "obj", idempotencyKey: "review-request-001", tenantId: "tenant-a", reviewerId: "reviewer-a",
   decision: "approved", rationale: "Evidence reviewed", evidenceRefs: ["ev-a"],
   recommendationFingerprint: "fingerprint",
 };
