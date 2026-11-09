@@ -30,11 +30,11 @@ export function createPgAssessReviewAuditStore(runner: PgTransactionRunner): Rev
       return runner.transaction(input.tenantId, input.reviewerId, async client => {
         const review = await client.query<{ id: string }>(
           `INSERT INTO assess_review_decisions
-           (tenant_id, objective_id, reviewer_id, decision, rationale, recommendation_fingerprint, evidence_refs)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+           (tenant_id, objective_id, reviewer_id, decision, rationale, recommendation_fingerprint, evidence_refs, idempotency_key)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
            RETURNING id`,
           [input.tenantId, input.objectiveId, input.reviewerId, input.decision,
-            input.rationale, input.recommendationFingerprint, JSON.stringify(input.evidenceRefs)],
+            input.rationale, input.recommendationFingerprint, JSON.stringify(input.evidenceRefs), input.idempotencyKey],
         );
         const recordId = review.rows[0]?.id;
         if (!safeId(recordId)) throw Error("Decision insert did not return id");
