@@ -1,0 +1,33 @@
+name: Production read-only visual homologation
+on:
+  push:
+    branches: [feat/production-readonly-visual-homologation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-readonly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Verify production navigation and responsive layout without mutation
+        env:
+          EVOLVE_HOMOLOG_BASE_URL: https://csc-evolve.vercel.app
+        run: npx playwright test tests/browser/production-readonly.spec.mjs --config playwright.config.mjs
+      - name: Upload screenshots, traces and HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evolve-production-readonly-evidence
+          path: |
+            test-results/public-evidence/
+            test-results/homologation-report/
+            test-results/playwright-artifacts/
+          if-no-files-found: warn
+          retention-days: 14
