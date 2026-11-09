@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS public.evolve_optimizations (
  proposed_next_objective_id text, created_by text NOT NULL,
  FOREIGN KEY (tenant_id,objective_id,case_id) REFERENCES public.evolve_cases(tenant_id,objective_id,id)
 );
-DO $
+DO $evolve_rls$
 DECLARE t text;
 BEGIN
  FOREACH t IN ARRAY ARRAY['evolve_metrics','evolve_observations','evolve_optimizations']
@@ -80,7 +80,7 @@ BEGIN
    WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true),'')
     AND objective_id = nullif(current_setting('app.objective_id', true),''))$policy$,t);
  END LOOP;
-END $;
+END $evolve_rls$;
 -- RLS alone does not authorize an actor. Application must validate Auth0 membership,
 -- objective access and evidence permissions before setting transaction-local context.
 -- No runtime grants included: reviewed privileges are required before use.
