@@ -8,6 +8,12 @@ export interface MethodRequest {
   quantitativeDataAvailable?: boolean;
   complexity?: "low" | "medium" | "high";
   mandatoryMethods?: readonly MethodId[];
+  context?: {
+    processMaturity?: "low" | "medium" | "high";
+    evidenceQuality?: "low" | "medium" | "high";
+    timeConstraint?: "urgent" | "standard";
+    operationalRisk?: "low" | "medium" | "high";
+  };
 }
 export interface MethodRecommendation {
   decision: RecommendationDecision;
@@ -34,10 +40,11 @@ export function recommendMethods(request: MethodRequest): MethodRecommendation {
   if (invalid.length) throw new Error("Unknown mandatory method: " + invalid.join(", "));
   const excluded = (selected: readonly MethodId[]) => METHODS.filter(method => !selected.includes(method.id)).map(method => ({methodId: method.id, reason: "Not required for the stated objective or available evidence."}));
   if (!request.objective.trim() || !request.goal) return {decision:"request_information", selectedMethods:mandatory, rationale:"Objective and goal classification are required before a justified selection.", rejectedAlternatives:excluded(mandatory), requiresHumanApproval:true};
+  if (request.context?.evidenceQuality === "low" && request.goal !== "simple-action") return {decision:"request_information", selectedMethods:mandatory, rationale:"Evidence quality is low; validate sources and collect reliable evidence before choosing formal methods.", rejectedAlternatives:excluded(mandatory), requiresHumanApproval:true};
   let selected: MethodId[] = [];
   switch (request.goal) {
     case "causal":
-      selected = request.complexity === "high" ? ["ishikawa", "five-whys"] : ["five-whys"];
+      selected = request.complexity === "high" && request.context?.timeConstraint !== "urgent" ? ["ishikawa", "five-whys"] : ["five-whys"];
       break;
     case "prioritize":
       if (request.quantitativeDataAvailable !== true && mandatory.length === 0) return {decision:"request_information", selectedMethods:[], rationale:"Pareto requires comparable quantitative evidence; request data or reassess the approach.", rejectedAlternatives:excluded([]), requiresHumanApproval:true};
