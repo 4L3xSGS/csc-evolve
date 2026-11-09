@@ -20,13 +20,22 @@ export function createEvolveHumanReviewPostgres(pool:PgScopedPool){
    await client.query("SELECT set_config('app.tenant_id',$1,true)",[p.tenantId]);
    await client.query("SELECT set_config('app.objective_id',$1,true)",[p.objectiveId]);
    await client.query("SELECT set_config('app.actor_id',$1,true)",[p.actorId]);
+   // F1 membership RLS is intentionally restricted to the identity-lookup context.
+   // Verify the Auth0 subject there, then restore the tenant-scoped reviewer context
+   // before checking objective permissions and mutating the reviewed entity.
+   await client.query("SELECT set_config('app.tenant_id',$1,true)",["identity-lookup"]);
+   await client.query("SELECT set_config('app.actor_id',$1,true)",[p.auth0Subject]);
+   const membership=await client.query<{allowed:boolean}>(`SELECT EXISTS(SELECT 1 FROM f1_assess_memberships
+     WHERE auth0_subject=$1 AND tenant_id=$2 AND reviewer_id=$3
+       AND active=true AND can_review=true) AS allowed`,[p.auth0Subject,p.tenantId,p.actorId]);
+   if(membership.rows[0]?.allowed!==true)throw Error("F1 membership denied");
+   await client.query("SELECT set_config('app.tenant_id',$1,true)",[p.tenantId]);
+   await client.query("SELECT set_config('app.actor_id',$1,true)",[p.actorId]);
    const access=await client.query<{allowed:boolean}>(`SELECT EXISTS(
-    SELECT 1 FROM f1_assess_memberships m JOIN f1_assess_objective_reviewers o
-      ON o.tenant_id=m.tenant_id AND o.reviewer_id=m.reviewer_id
-    WHERE m.auth0_subject=$1 AND m.tenant_id=$2 AND m.reviewer_id=$3
-      AND m.active=true AND m.can_review=true AND o.objective_id=$4 AND o.active=true
-   ) AS allowed`,[p.auth0Subject,p.tenantId,p.actorId,p.objectiveId]);
-   if(access.rows[0]?.allowed!==true)throw Error("F1 review authorization denied");
+     SELECT 1 FROM f1_assess_objective_reviewers
+     WHERE tenant_id=$1 AND objective_id=$2 AND reviewer_id=$3 AND active=true
+   ) AS allowed`,[p.tenantId,p.objectiveId,p.actorId]);
+   if(access.rows[0]?.allowed!==true)throw Error("F1 objective review authorization denied");
    if(input.evidenceRefs.length){
     const evidence=await client.query<{matches:number}>(`SELECT count(DISTINCT evidence_ref)::int AS matches
       FROM f1_assess_objective_evidence WHERE tenant_id=$1 AND objective_id=$2
