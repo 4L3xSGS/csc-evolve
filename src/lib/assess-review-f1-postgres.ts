@@ -17,7 +17,7 @@ export function createF1AssessAuthorizationAdapters(runner: PgTransactionRunner)
         if (!valid(subject)) return null;
         // Identity mapping is resolved via dedicated least-privilege identity lookup,
         // not through a tenant context supplied by the HTTP client.
-        const rows = await runner.transaction("identity-lookup", "identity-lookup", client =>
+        const rows = await runner.transaction("identity-lookup", subject, client =>
           client.query<{ tenant_id: string; reviewer_id: string }>(
             `SELECT tenant_id, reviewer_id FROM f1_assess_memberships
              WHERE auth0_subject = $1 AND active = true AND can_review = true
