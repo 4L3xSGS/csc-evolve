@@ -5,6 +5,7 @@
  */
 export interface AssessReviewDecision {
   objectiveId: string;
+  idempotencyKey: string;
   tenantId: string;
   reviewerId: string;
   decision: "approved" | "rejected";
@@ -31,6 +32,7 @@ export function validateAssessReviewDecision(
     issues.push("Tenant boundary mismatch");
   if (!nonEmpty(authenticatedReviewerId, 256) || input.reviewerId !== authenticatedReviewerId)
     issues.push("Reviewer identity mismatch");
+  if (!nonEmpty(input.idempotencyKey, 128)) issues.push("Idempotency key is required");
   if (!nonEmpty(input.objectiveId, 256)) issues.push("Invalid objective");
   if (input.decision !== "approved" && input.decision !== "rejected") issues.push("Invalid decision type");
   if (!nonEmpty(input.rationale, 1000)) issues.push("Decision rationale is required");
