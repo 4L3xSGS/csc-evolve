@@ -195,7 +195,7 @@ test("NextDrop HTTP rejects CSRF, absent Auth0, F1 denial, forged tenant and unr
 const {createEvolveHumanReviewPostgres}=load("evolve-human-review-postgres");
 const {handleEvolveHumanReviewPost}=load("evolve-human-review-http");
 const review=createEvolveHumanReviewPostgres(runtime);
-const reviewDeps={allowedOrigins:[origin],authenticate:async()=>principal,decide:review};
+const reviewDeps={allowedOrigins:[origin],authenticate:async()=>principal,decide:async(p,input)=>{try{return await review(p,input);}catch(error){console.error("Human review PG16 diagnostic:",error);throw error;}}};
 function reviewRequest(input,headers={}){
  return new Request(origin+"/api/evolve/human-review?objectiveId=f1-obj-a",{
  method:"POST",headers:{"origin":origin,"content-type":"application/json","sec-fetch-site":"same-origin",...headers},body:JSON.stringify(input)});
@@ -203,6 +203,9 @@ function reviewRequest(input,headers={}){
 test("NextDrop human F3/F6 decisions persist, audit, reject stale versions and isolate F1",async()=>{
  await adapter.createAssessCase(principal,{id:"nextdrop-review-case",title:"NextDrop decision",evidenceRefs:["evolve-observation-source"]});
  const input={phase:"assess",entityId:"nextdrop-review-case",decision:"approve",expectedVersion:1,rationale:"Evidence supports execution",evidenceRefs:["evolve-observation-source"]};
+ const beforeReview=await admin.query("SELECT id,status,phase,version FROM evolve_cases WHERE id=$1",["nextdrop-review-case"]);
+ assert.equal(beforeReview.rows.length,1,"New NextDrop case must exist");
+ console.error("Human review PG16 precondition:",beforeReview.rows[0]);
  const approved=await handleEvolveHumanReviewPost(reviewRequest(input),reviewDeps);
  assert.equal(approved.status,200);assert.deepEqual(await approved.json(),{status:"approved",version:2});
  assert.equal((await handleEvolveHumanReviewPost(reviewRequest(input),reviewDeps)).status,409);
