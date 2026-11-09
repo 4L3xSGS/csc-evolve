@@ -98,13 +98,14 @@ test("NextDrop integrated F3→F4→F5→F6→F3 with fixture-only human decisio
  const early=await admin.query("SELECT count(*)::int AS n FROM evolve_actions WHERE id=$1",[prefix+"-early-action"]);
  assert.equal(early.rows[0].n,0);
  // Simulated human approval in disposable CI fixture; not a production approval endpoint.
- await admin.query("BEGIN");
+ const approvalClient=await admin.connect();
+ await approvalClient.query("BEGIN");
  try{
-  const approved=await admin.query("UPDATE evolve_cases SET status='approved',version=version+1 WHERE id=$1 AND status='draft' RETURNING id",[caseId]);
+  const approved=await approvalClient.query("UPDATE evolve_cases SET status='approved',version=version+1 WHERE id=$1 AND status='draft' RETURNING id",[caseId]);
   assert.equal(approved.rowCount,1);
-  await admin.query("INSERT INTO evolve_audit(tenant_id,objective_id,entity_id,actor_id,event_type,payload) VALUES($1,$2,$3,$4,$5,$6::jsonb)",[principal.tenantId,principal.objectiveId,caseId,"ci-fixture-human-reviewer","assess.case.approved",JSON.stringify({testFixture:true})]);
-  await admin.query("COMMIT");
- }catch(e){await admin.query("ROLLBACK");throw e;}
+  await approvalClient.query("INSERT INTO evolve_audit(tenant_id,objective_id,entity_id,actor_id,event_type,payload) VALUES($1,$2,$3,$4,$5,$6::jsonb)",[principal.tenantId,principal.objectiveId,caseId,"ci-fixture-human-reviewer","assess.case.approved",JSON.stringify({testFixture:true})]);
+  await approvalClient.query("COMMIT");
+ }catch(e){await approvalClient.query("ROLLBACK");throw e;}finally{approvalClient.release();}
  assert.equal(await adapter.createExecuteAction(principal,{id:actionId,caseId,description:"Improve NextDrop routing and receiving",ownerId:principal.actorId}),actionId);
  assert.equal(await monitoring.createMetric(principal,{id:metricId,caseId,name:"On-time SLA",unit:"%",baseline:86,target:95,direction:"increase"}),metricId);
  assert.equal(await monitoring.recordObservation(principal,{id:observationId,metricId,value:90,sourceRef:"evolve-observation-source",measuredAt:"2026-11-09T12:00:00Z"}),observationId);
@@ -112,13 +113,14 @@ test("NextDrop integrated F3→F4→F5→F6→F3 with fixture-only human decisio
  const before=await admin.query("SELECT decision FROM evolve_optimizations WHERE id=$1",[proposalId]);
  assert.equal(before.rows[0].decision,"proposed");
  // Fixture-only human decision, with explicit audit. Production approval service remains pending.
- await admin.query("BEGIN");
+ const optimizationClient=await admin.connect();
+ await optimizationClient.query("BEGIN");
  try{
-  const approved=await admin.query("UPDATE evolve_optimizations SET decision='approved' WHERE id=$1 AND decision='proposed' RETURNING id",[proposalId]);
+  const approved=await optimizationClient.query("UPDATE evolve_optimizations SET decision='approved' WHERE id=$1 AND decision='proposed' RETURNING id",[proposalId]);
   assert.equal(approved.rowCount,1);
   await admin.query("INSERT INTO evolve_audit(tenant_id,objective_id,entity_id,actor_id,event_type,payload) VALUES($1,$2,$3,$4,$5,$6::jsonb)",[principal.tenantId,principal.objectiveId,proposalId,"ci-fixture-human-reviewer","optimize.proposal.approved",JSON.stringify({testFixture:true})]);
-  await admin.query("COMMIT");
- }catch(e){await admin.query("ROLLBACK");throw e;}
+  await optimizationClient.query("COMMIT");
+ }catch(e){await optimizationClient.query("ROLLBACK");throw e;}finally{optimizationClient.release();}
  assert.equal(await adapter.createAssessCase(principal,{id:nextCaseId,title:"NextDrop: next ASSESS iteration",evidenceRefs:["evolve-observation-source"]}),nextCaseId);
  const audit=await admin.query("SELECT entity_id,event_type,actor_id FROM evolve_audit WHERE entity_id=ANY($1::text[]) ORDER BY id",[ [caseId,actionId,metricId,observationId,proposalId,nextCaseId] ]);
  assert.deepEqual(audit.rows.map(r=>r.event_type),[
