@@ -28,6 +28,21 @@ test("real Next.js HTTP: NextDrop F3/F6 human review, F1 and audit in PG16",asyn
  assert.deepEqual(await post("human-review",proposal),{status:200,body:{status:"needs_evidence",version:2}});
  assert.deepEqual(await post("human-review",{...proposal,decision:"approve",expectedVersion:2}),{status:200,body:{status:"approved",version:3}});
  assert.equal((await post("human-review",{...proposal,decision:"approve",expectedVersion:2})).status,409);
+ // The approved OPTIMIZE decision authorizes a new ASSESS iteration.
+ // This verifies the actual HTTP loop; structural lineage is checked separately.
+ const reassessId="nextdrop-next-http-reassess";
+ const optimized=await admin.query("SELECT decision,version,case_id FROM evolve_optimizations WHERE id=$1",[optId]);
+ assert.deepEqual(optimized.rows[0],{decision:"approved",version:3,case_id:caseId});
+ assert.equal((await post("lifecycle",{operation:"assess.create",id:reassessId,
+  title:"NextDrop ASSESS iteration after approved optimization "+optId,
+  evidenceRefs:["evolve-observation-source"]})).status,201);
+ const nextCase=await admin.query("SELECT status,phase,version,title FROM evolve_cases WHERE id=$1",[reassessId]);
+ assert.deepEqual(nextCase.rows[0],{status:"draft",phase:"assess",version:1,
+  title:"NextDrop ASSESS iteration after approved optimization "+optId});
+ const nextReview={phase:"assess",entityId:reassessId,decision:"request_evidence",expectedVersion:1,
+  rationale:"Review next iteration baseline",evidenceRefs:["evolve-observation-source"]};
+ assert.deepEqual(await post("human-review",nextReview),{status:200,body:{status:"draft",version:2}});
+ assert.equal((await post("human-review",nextReview)).status,409);
  assert.equal((await post("human-review",{...approval,entityId:"evolve-draft-a",decision:"reject",evidenceRefs:["unknown"]})).status,409);
  assert.equal((await post("human-review",{...approval,tenantId:"f1-tenant-b"})).status,403);
  assert.equal((await post("human-review",approval,{"origin":"https://evil.invalid"})).status,403);
@@ -35,8 +50,8 @@ test("real Next.js HTTP: NextDrop F3/F6 human review, F1 and audit in PG16",asyn
  assert.equal((await post("human-review",approval,{"content-type":"text/plain"})).status,415);
  assert.equal((await post("human-review",{...approval,entityId:"evolve-draft-a",expectedVersion:999})).status,409,"version conflict does not mutate fixture");
  assert.equal((await post("human-review",approval,{"origin":origin})).status,409);
- const audit=await admin.query("SELECT entity_id,event_type FROM evolve_audit WHERE entity_id=ANY($1::text[]) ORDER BY id",[[caseId,actionId,metricId,observationId,optId]]);
- assert.deepEqual(audit.rows.map(x=>x.event_type),["assess.case.created","assess.approve","execute.action.created","monitor.metric.created","monitor.observation.recorded","optimize.proposal.created","optimize.request_evidence","optimize.approve"]);
+ const audit=await admin.query("SELECT entity_id,event_type FROM evolve_audit WHERE entity_id=ANY($1::text[]) ORDER BY id",[[caseId,actionId,metricId,observationId,optId,reassessId]]);
+ assert.deepEqual(audit.rows.map(x=>x.event_type),["assess.case.created","assess.approve","execute.action.created","monitor.metric.created","monitor.observation.recorded","optimize.proposal.created","optimize.request_evidence","optimize.approve","assess.case.created","assess.request_evidence"]);
  const row=await admin.query("SELECT status,version FROM evolve_cases WHERE id=$1",[caseId]);
  assert.deepEqual(row.rows[0],{status:"approved",version:2});
 });
