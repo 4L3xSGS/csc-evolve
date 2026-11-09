@@ -21,6 +21,7 @@ function loadRoute(mocks) {
 test("Next.js ASSESS endpoint is disabled by default before DB or Auth0 initialization", async () => {
   let dbCalls = 0;
   const route = loadRoute({
+    "server-only": {},
     pg: { Pool: class { constructor() { dbCalls++; } } },
     "@/lib/assess-review-pg-runner": {},
     "@/lib/assess-review-postgres": {},
