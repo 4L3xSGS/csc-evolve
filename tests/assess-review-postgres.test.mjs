@@ -16,7 +16,7 @@ const input = { objectiveId: "objective-1", tenantId: "tenant-1", reviewerId: "r
 
 test("decision and audit execute in same transaction with bound parameters", async () => {
   const queries = [];
-  const runner = { transaction: async (tenantId, fn) => { assert.equal(tenantId, "tenant-1"); return fn({ query: async (sql, values) => {
+  const runner = { transaction: async (tenantId, actorId, fn) => { assert.equal(tenantId, "tenant-1"); assert.equal(actorId, "reviewer-1"); return fn({ query: async (sql, values) => {
     queries.push({ sql, values });
     return { rows: [{ id: queries.length === 1 ? "review-1" : "audit-1" }] };
   } }); } };
@@ -28,7 +28,7 @@ test("decision and audit execute in same transaction with bound parameters", asy
   assert.equal(queries[1].values[1], "review-1");
 });
 test("missing audit receipt aborts transaction callback", async () => {
-  const runner = { transaction: async (_tenantId, fn) => fn({ query: async sql => ({ rows: [{ id: sql.includes("assess_review_audit") ? "" : "review-1" }] }) }) };
+  const runner = { transaction: async (_tenantId, _actorId, fn) => fn({ query: async sql => ({ rows: [{ id: sql.includes("assess_review_audit") ? "" : "review-1" }] }) }) };
   await assert.rejects(() => createPgAssessReviewAuditStore(runner).saveDecisionAndAuditAtomically(input), /Audit insert/);
 });
 test("missing transaction runner rejects", async () => {
