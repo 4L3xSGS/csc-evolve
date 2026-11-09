@@ -15,3 +15,7 @@ INSERT INTO evolve_observations(id,tenant_id,objective_id,metric_id,value,source
 VALUES ('evolve-sla-obs-a','f1-tenant-a','f1-obj-a','evolve-sla-a',86,'evidence-sla',now(),'f1-reviewer-a');
 INSERT INTO evolve_optimizations(id,tenant_id,objective_id,case_id,rationale,created_by)
 VALUES ('evolve-opt-a','f1-tenant-a','f1-obj-a','evolve-approved-a','Evidence-based next iteration','f1-reviewer-a');
+
+-- Approved source for F5 observations in disposable integration database.
+INSERT INTO f1_assess_objective_evidence(tenant_id,objective_id,evidence_ref,active)
+VALUES ('f1-tenant-a','f1-obj-a','evolve-observation-source',true);
