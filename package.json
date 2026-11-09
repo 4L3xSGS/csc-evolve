@@ -13,7 +13,8 @@
     "test:contract": "node --test tests/process-contract.test.mjs",
     "test:monitor": "node --test tests/monitor-contract.test.mjs",
     "test:capabilities": "node --test tests/capability-narratives.test.mjs",
-    "test:e2e": "node --test tests/enterprise-e2e.test.mjs"
+    "test:e2e": "node --test tests/enterprise-e2e.test.mjs",
+    "test:methods": "node --test tests/method-intelligence*.test.mjs"
   },
   "dependencies": {
     "next": "^15.5.0",
