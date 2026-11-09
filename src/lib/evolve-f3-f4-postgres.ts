@@ -3,7 +3,7 @@ import type { PgScopedPool } from "./assess-review-pg-runner";
 import type { EvolveScope } from "./evolve-lifecycle";
 const valid = (x: unknown): x is string => typeof x === "string" && x.trim().length > 0 && x.length <= 256;
 export interface F1EvolvePrincipal extends EvolveScope { auth0Subject: string; }
-export interface CaseDraft { id: string; title: string; }
+export interface CaseDraft { id: string; title: string; evidenceRefs?: readonly string[]; }
 export interface ActionDraft { id: string; caseId: string; description: string; ownerId: string; dueAt?: string | null; }
 export function createEvolveF3F4Postgres(pool: PgScopedPool) {
   async function scoped<T>(p: F1EvolvePrincipal, fn: (client: Awaited<ReturnType<PgScopedPool["connect"]>>) => Promise<T>): Promise<T> {
@@ -32,12 +32,20 @@ export function createEvolveF3F4Postgres(pool: PgScopedPool) {
   }
   return {
     async createAssessCase(p: F1EvolvePrincipal, draft: CaseDraft) {
-      if (!draft || !valid(draft.id) || !valid(draft.title)) throw Error("Invalid case");
+      if (!draft || !valid(draft.id) || !valid(draft.title) || (draft.evidenceRefs !== undefined && (!Array.isArray(draft.evidenceRefs) || draft.evidenceRefs.length > 50 || !draft.evidenceRefs.every(valid) || new Set(draft.evidenceRefs).size !== draft.evidenceRefs.length))) throw Error("Invalid case");
       return scoped(p, async c => {
+        const evidenceRefs = draft.evidenceRefs ?? [];
+        if (evidenceRefs.length) {
+          const verified = await c.query<{matches:number}>(`SELECT count(DISTINCT evidence_ref)::int AS matches FROM f1_assess_objective_evidence WHERE tenant_id=$1 AND objective_id=$2 AND evidence_ref=ANY($3::text[]) AND active=true`,[p.tenantId,p.objectiveId,evidenceRefs]);
+          if (verified.rows[0]?.matches !== evidenceRefs.length) throw Error("Evidence not authorized");
+        }
         const r=await c.query<{id:string}>(`INSERT INTO evolve_cases
           (id,tenant_id,objective_id,title,phase,status,created_by)
           VALUES ($1,$2,$3,$4,'assess','draft',$5) RETURNING id`,
           [draft.id,p.tenantId,p.objectiveId,draft.title,p.actorId]);
+        for (const ref of evidenceRefs) {
+          await c.query(`INSERT INTO evolve_evidence(id,tenant_id,objective_id,case_id,source_ref,captured_at,created_by) VALUES($1,$2,$3,$4,$5,now(),$6)`,[`${draft.id}:${ref}`,p.tenantId,p.objectiveId,draft.id,ref,p.actorId]);
+        }
         await c.query(`INSERT INTO evolve_audit (tenant_id,objective_id,entity_id,actor_id,event_type)
           VALUES ($1,$2,$3,$4,'assess.case.created')`,[p.tenantId,p.objectiveId,draft.id,p.actorId]);
         return r.rows[0]?.id ?? null;
