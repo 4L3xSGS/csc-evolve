@@ -38,3 +38,5 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f tests/sql/assess-review-postgres.integration.sql
       - name: Verify concurrent idempotency with two PostgreSQL sessions
         run: bash tests/sql/assess-review-concurrency.sh
+      - name: Verify replay receipts in disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/sql/assess-review-replay.integration.sql
