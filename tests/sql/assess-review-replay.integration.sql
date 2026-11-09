@@ -4,14 +4,15 @@ BEGIN;
 SET LOCAL ROLE evolve_review_runtime;
 SELECT set_config('app.tenant_id','tenant-replay',true);
 SELECT set_config('app.actor_id','reviewer-replay',true);
-WITH inserted AS (
- INSERT INTO public.assess_review_decisions
+INSERT INTO public.assess_review_decisions
  (tenant_id,objective_id,reviewer_id,decision,rationale,recommendation_fingerprint,evidence_refs,idempotency_key)
  VALUES ('tenant-replay','obj-replay','reviewer-replay','approved','Reviewed','fingerprint-replay','["ev-1"]','replay-key')
- ON CONFLICT (tenant_id,idempotency_key) DO NOTHING RETURNING id
-)
+ ON CONFLICT (tenant_id,idempotency_key) DO NOTHING;
+-- Separate SQL commands: the audit RLS policy queries the parent review row.
+-- A data-modifying CTE in the same statement is not visible to that policy snapshot.
 INSERT INTO public.assess_review_audit(tenant_id,review_id,reviewer_id,event_type)
-SELECT 'tenant-replay',id,'reviewer-replay','assess_review_approved' FROM inserted;
+SELECT 'tenant-replay',id,'reviewer-replay','assess_review_approved'
+ FROM public.assess_review_decisions WHERE tenant_id='tenant-replay' AND idempotency_key='replay-key';
 DO $$ DECLARE original bigint; audit bigint; duplicate_count int;
 BEGIN
  SELECT id INTO original FROM public.assess_review_decisions WHERE idempotency_key='replay-key';
