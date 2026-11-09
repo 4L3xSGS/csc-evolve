@@ -1,0 +1,16 @@
+# ASSESS — Adaptador PostgreSQL de decisão e auditoria
+
+Arquivo: `src/lib/assess-review-postgres.ts`.
+
+O adaptador implementa `ReviewAuditStore` usando um `PgTransactionRunner` injetado. Ele executa duas inserções parametrizadas, em `assess_review_decisions` e `assess_review_audit`, dentro do mesmo callback de transação. Uma falha na segunda operação ou ausência de IDs lança erro, exigindo rollback pelo runner.
+
+**Estado:** adaptador e testes de contrato implementados; sem conexão PostgreSQL real, migrações, RLS ou teste de rollback integrado. As tabelas são **propostas** e não devem ser tratadas como existentes.
+
+## Requisitos antes de conectar ao F1
+1. Confirmar o esquema e migrações reais do F1 e adequar nomes/colunas sem criar tabelas paralelas por suposição.
+2. Implementar runner com BEGIN, COMMIT e ROLLBACK garantidos e tenant derivado do principal autenticado, com `SET LOCAL` em transação e RLS ativo.
+3. Validar vínculo de objetivo, versão/fingerprint da recomendação, permissão granular e evidências com consulta real.
+4. Testar rollback após falha da auditoria, concorrência, duplicidade/idempotência, isolamento entre tenants e autorização E2E.
+5. Só então conectar rota HTTP e interface; manter a UI demonstrativa separada até homologação.
+
+Não realizar publicação de produção Vercel sem solicitação explícita.
