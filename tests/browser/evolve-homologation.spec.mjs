@@ -1,4 +1,7 @@
 import { test, expect, devices } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+
+mkdirSync("test-results", { recursive: true });
 
 const baseURL = process.env.EVOLVE_HOMOLOG_BASE_URL ?? "https://csc-evolve.vercel.app";
 const routes = [
@@ -39,9 +42,11 @@ for (const profile of viewports) {
       await page.getByLabel("Justificativa da decisão").fill("Homologação demonstrativa: evidências revisadas.");
       await expect(approve).toBeEnabled();
       await approve.click();
+      await expect(page.getByRole("status")).toContainText("Proposta aprovada");
       await page.screenshot({ path: `test-results/evolve-${profile.name}-assess-decisao.png`, fullPage: true, animations: "disabled" });
       await page.getByLabel("Objetivo do diagnóstico").fill("Objetivo atualizado para teste de invalidação");
       await expect(approve).toBeDisabled();
+      await expect(page.getByRole("status")).toHaveCount(0);
     });
   });
 }
