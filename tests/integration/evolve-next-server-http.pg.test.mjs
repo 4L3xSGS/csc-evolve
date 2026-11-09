@@ -33,7 +33,7 @@ test("real Next.js HTTP: NextDrop F3/F6 human review, F1 and audit in PG16",asyn
  assert.equal((await post("human-review",approval,{"origin":"https://evil.invalid"})).status,403);
  assert.equal((await post("human-review",approval,{"sec-fetch-site":"cross-site"})).status,403);
  assert.equal((await post("human-review",approval,{"content-type":"text/plain"})).status,415);
- assert.equal((await post("human-review",{...approval,entityId:"evolve-draft-a"})).status,409,"version conflict does not mutate fixture");
+ assert.equal((await post("human-review",{...approval,entityId:"evolve-draft-a",expectedVersion:999})).status,409,"version conflict does not mutate fixture");
  assert.equal((await post("human-review",approval,{"origin":origin})).status,409);
  const audit=await admin.query("SELECT entity_id,event_type FROM evolve_audit WHERE entity_id=ANY($1::text[]) ORDER BY id",[[caseId,actionId,metricId,observationId,optId]]);
  assert.deepEqual(audit.rows.map(x=>x.event_type),["assess.case.created","assess.approve","execute.action.created","monitor.metric.created","monitor.observation.recorded","optimize.proposal.created","optimize.request_evidence","optimize.approve"]);
