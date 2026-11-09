@@ -40,7 +40,7 @@ export function validateAgentHandoff(handoff: AgentHandoff, expectedTenantId: st
   if (!id(handoff.rationale) || handoff.rationale.length > 5000) issues.push("Missing or excessive rationale");
   if (!Array.isArray(handoff.evidenceRefs) || handoff.evidenceRefs.length > 50 ||
       !handoff.evidenceRefs.every(id)) issues.push("Invalid evidence references");
-  if (handoff.status === "awaiting_human_review" && handoff.evidenceRefs.length === 0)
+  if (handoff.status === "awaiting_human_review" && Array.isArray(handoff.evidenceRefs) && handoff.evidenceRefs.length === 0)
     issues.push("Human review requires traceable evidence");
   if (issues.length) return { valid: false, issues, requiresHumanApproval: true };
   return { valid: true, requiresHumanApproval: true };
