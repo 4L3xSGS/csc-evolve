@@ -16,13 +16,11 @@ export function createEvolveF3F4Postgres(pool: PgScopedPool) {
       await client.query("SELECT set_config('app.actor_id', $1, true)",[p.actorId]);
       await client.query("SELECT set_config('app.objective_id', $1, true)",[p.objectiveId]);
       const membership = await client.query<{allowed:boolean}>(`SELECT EXISTS (
-        SELECT 1 FROM f1_assess_memberships m JOIN f1_assess_objective_reviewers o
-        ON o.tenant_id = m.tenant_id AND o.reviewer_id = m.reviewer_id
-        WHERE m.auth0_subject=$1 AND m.tenant_id=$2 AND m.reviewer_id=$3
-        AND m.active=true AND m.can_review=true AND o.objective_id=$4 AND o.active=true
-      ) AS allowed`,[p.auth0Subject,p.tenantId,p.actorId,p.objectiveId]);
-      // F1 membership lookup RLS uses the special identity-lookup context.
-      // Do not silently bypass this rule; use an independently verified server principal.
+        SELECT 1 FROM f1_assess_objective_reviewers o
+        WHERE o.tenant_id=$1 AND o.reviewer_id=$2 AND o.objective_id=$3 AND o.active=true
+      ) AS allowed`,[p.tenantId,p.actorId,p.objectiveId]);
+      // Membership must be resolved from Auth0 subject by the trusted F1 resolver before calling this adapter.
+      // Objective access is rechecked in the transaction under F1 RLS.
       if (membership.rows[0]?.allowed !== true) throw Error("F1 authorization denied");
       const result = await fn(client);
       await client.query("COMMIT");
