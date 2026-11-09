@@ -14,10 +14,10 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
     const buttons=page.getByRole("button",{name:"Ver exemplo de aplicação"});
     await expect(buttons).toHaveCount(3);
     for(let i=0;i<3;i++){
-     const button=buttons.nth(i);
+     const card=page.locator("article").filter({has:page.getByRole("button",{name:"Ver exemplo de aplicação"})}).nth(i);
+     const button=card.locator("button[aria-expanded]");
      await button.click();
      await expect(button).toHaveAttribute("aria-expanded","true");
-     const card=button.locator("xpath=ancestor::article");
      await expect(card.getByText("Exemplo do produto",{exact:true})).toBeVisible();
      await expect(card.getByText("Exemplos das técnicas e metodologias",{exact:true})).toBeVisible();
      await expect(card.locator("ul li")).toHaveCount(3);
