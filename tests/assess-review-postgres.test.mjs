@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+const cache = new Map();
+function load(name) {
+  if (cache.has(name)) return cache.get(name).exports;
+  const source = readFileSync(new URL("../src/lib/" + name + ".ts", import.meta.url), "utf8");
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+  const mod = { exports: {} }; cache.set(name, mod);
+  new Function("require", "module", "exports", js)(path => load(path.replace("./", "")), mod, mod.exports);
+  return mod.exports;
+}
+const { createPgAssessReviewAuditStore } = load("assess-review-postgres");
+const input = { objectiveId: "objective-1", tenantId: "tenant-1", reviewerId: "reviewer-1", decision: "approved", rationale: "Reviewed", recommendationFingerprint: "sha", evidenceRefs: ["ev-1"] };
+
+test("decision and audit execute in same transaction with bound parameters", async () => {
+  const queries = [];
+  const runner = { transaction: async fn => fn({ query: async (sql, values) => {
+    queries.push({ sql, values });
+    return { rows: [{ id: queries.length === 1 ? "review-1" : "audit-1" }] };
+  } }) };
+  const result = await createPgAssessReviewAuditStore(runner).saveDecisionAndAuditAtomically(input);
+  assert.deepEqual(result, { recordId: "review-1", auditId: "audit-1" });
+  assert.equal(queries.length, 2);
+  assert.match(queries[0].sql, /\$1/);
+  assert.equal(queries[0].values[0], "tenant-1");
+  assert.equal(queries[1].values[1], "review-1");
+});
+test("missing audit receipt aborts transaction callback", async () => {
+  const runner = { transaction: async fn => fn({ query: async sql => ({ rows: [{ id: sql.includes("assess_review_audit") ? "" : "review-1" }] }) }) };
+  await assert.rejects(() => createPgAssessReviewAuditStore(runner).saveDecisionAndAuditAtomically(input), /Audit insert/);
+});
+test("missing transaction runner rejects", async () => {
+  await assert.rejects(() => createPgAssessReviewAuditStore(null).saveDecisionAndAuditAtomically(input), /runner unavailable/);
+});
