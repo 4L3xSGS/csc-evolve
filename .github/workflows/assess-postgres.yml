@@ -36,3 +36,5 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f docs/assess/assess-review-decision-migration.sql
       - name: Validate tenant and actor RLS, audit, and rollback
         run: psql -X -v ON_ERROR_STOP=1 -f tests/sql/assess-review-postgres.integration.sql
+      - name: Verify concurrent idempotency with two PostgreSQL sessions
+        run: bash tests/sql/assess-review-concurrency.sh
