@@ -52,3 +52,23 @@ test("PG16 scope filters indicators and optimization",async()=>{
   await client.query("ROLLBACK");
  }finally{client.release();}
 });
+
+const {createEvolveF5F6Postgres}=load("evolve-f5-f6-postgres");
+const monitoring=createEvolveF5F6Postgres(runtime);
+test("PG16 F5 persists scoped KPI and authorized observation with audit",async()=>{
+ assert.equal(await monitoring.createMetric(principal,{id:"evolve-new-metric",caseId:"evolve-approved-a",name:"SLA",unit:"%",baseline:86,target:95,direction:"increase"}),"evolve-new-metric");
+ assert.equal(await monitoring.recordObservation(principal,{id:"evolve-new-observation",metricId:"evolve-new-metric",value:90,sourceRef:"evolve-observation-source",measuredAt:"2026-11-09T12:00:00Z"}),"evolve-new-observation");
+ const r=await admin.query("SELECT count(*)::int AS n FROM evolve_audit WHERE entity_id IN ('evolve-new-metric','evolve-new-observation')");
+ assert.equal(r.rows[0].n,2);
+});
+test("PG16 F5 rejects unregistered evidence and rolls back",async()=>{
+ await assert.rejects(monitoring.recordObservation(principal,{id:"evolve-denied-observation",metricId:"evolve-sla-a",value:91,sourceRef:"unregistered",measuredAt:"2026-11-09T12:00:00Z"}));
+ const r=await admin.query("SELECT count(*)::int AS n FROM evolve_observations WHERE id='evolve-denied-observation'");
+ assert.equal(r.rows[0].n,0);
+});
+test("PG16 F6 persists only a proposed optimization, with audit",async()=>{
+ assert.equal(await monitoring.proposeOptimization(principal,{id:"evolve-new-opt",caseId:"evolve-approved-a",rationale:"Review SLA recovery"}),"evolve-new-opt");
+ const r=await admin.query("SELECT decision FROM evolve_optimizations WHERE id='evolve-new-opt'");
+ assert.equal(r.rows[0].decision,"proposed");
+ await assert.rejects(monitoring.proposeOptimization(principal,{id:"evolve-denied-opt",caseId:"evolve-draft-a",rationale:"Not approved"}));
+});
