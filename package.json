@@ -21,7 +21,8 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "lucide-react": "^0.468.0",
-    "@auth0/nextjs-auth0": "^4.13.0"
+    "@auth0/nextjs-auth0": "^4.13.0",
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "typescript": "^5.9.0",
@@ -32,6 +33,7 @@
     "@tailwindcss/postcss": "^4.1.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.5.0",
-    "@eslint/eslintrc": "^3.3.1"
+    "@eslint/eslintrc": "^3.3.1",
+    "@types/pg": "^8.15.5"
   }
 }
