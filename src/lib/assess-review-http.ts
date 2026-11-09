@@ -8,14 +8,22 @@ export interface ReviewHttpDependencies {
   objectives: ReviewObjectiveStore;
   evidence: ReviewEvidenceStore;
   audit: ReviewAuditStore;
+  allowedOrigins: readonly string[];
 }
 const json = (status: number, payload: Record<string, unknown>) =>
   new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 export async function handleAssessReviewPost(request: Request, deps: ReviewHttpDependencies): Promise<Response> {
   if (request.method !== "POST") return json(405, { error: "Method not allowed" });
-  if (!deps?.authenticate || !deps.objectives || !deps.evidence || !deps.audit)
+  if (!deps?.authenticate || !deps.objectives || !deps.evidence || !deps.audit ||
+      !Array.isArray(deps.allowedOrigins) || deps.allowedOrigins.length === 0)
     return json(503, { error: "Review service unavailable" });
+  // Reject cross-origin and missing-Origin state-changing requests, including
+  // same-site sibling subdomains. Never derive trusted origins from Host headers.
+  const origin = request.headers.get("origin");
+  if (!origin || !deps.allowedOrigins.includes(origin) ||
+      request.headers.get("sec-fetch-site") === "cross-site")
+    return json(403, { error: "Origin not authorized" });
   let principal: AuthenticatedReviewPrincipal | null;
   try { principal = await deps.authenticate(request); } catch { return json(401, { error: "Unauthorized" }); }
   if (!principal) return json(401, { error: "Unauthorized" });
