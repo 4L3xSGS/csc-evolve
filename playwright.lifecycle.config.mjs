@@ -21,6 +21,8 @@ export default defineConfig({
       EVOLVE_LIFECYCLE_HTTP_ENABLED: "false",
       EVOLVE_MONITOR_OPTIMIZE_HTTP_ENABLED: "false",
       ASSESS_REVIEW_HTTP_ENABLED: "false",
+      EVOLVE_BROWSER_TEST_MODE: "true",
+      CI: "true",
     },
   },
 });
