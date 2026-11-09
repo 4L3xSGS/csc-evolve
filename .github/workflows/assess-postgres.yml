@@ -71,3 +71,28 @@ jobs:
           PG_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/evolve_assess_test
           PG_RUNTIME_URL: postgresql://evolve_review_runtime:ci-runtime-only@localhost:5432/evolve_assess_test
         run: node --test tests/integration/evolve-f3-f6.pg.test.mjs
+
+      - name: Next.js real HTTP NextDrop F3-F6 with isolated Auth0 mock and PostgreSQL 16
+        env:
+          CI: "true"
+          EVOLVE_CI_AUTH0_MOCK: "true"
+          EVOLVE_CI_ISOLATED_PG16: "true"
+          EVOLVE_LIFECYCLE_HTTP_ENABLED: "true"
+          EVOLVE_MONITOR_OPTIMIZE_HTTP_ENABLED: "true"
+          EVOLVE_HUMAN_REVIEW_HTTP_ENABLED: "true"
+          ASSESS_REVIEW_ALLOWED_ORIGIN: https://evolve.test.invalid
+          ASSESS_REVIEW_DATABASE_URL: postgresql://evolve_review_runtime:ci-runtime-only@localhost:5432/evolve_assess_test
+          PG_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/evolve_assess_test
+          AUTH0_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          APP_BASE_URL: http://127.0.0.1:3217
+          EVOLVE_HTTP_TEST_BASE: http://127.0.0.1:3217
+        run: |
+          npm run build
+          npm run start -- --hostname 127.0.0.1 --port 3217 > /tmp/evolve-next-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; cat /tmp/evolve-next-http.log' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:3217/workspace >/dev/null; then break; fi
+            sleep 2
+          done
+          node --test tests/integration/evolve-next-server-http.pg.test.mjs
