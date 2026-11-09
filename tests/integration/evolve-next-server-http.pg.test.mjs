@@ -7,7 +7,7 @@ const admin=new pg.Pool({connectionString:process.env.PG_ADMIN_URL});
 test.after(async()=>admin.end());
 async function post(path,body,headers={}){
  const response=await fetch(base+"/api/evolve/"+path+"?objectiveId=f1-obj-a",{
-  method:"POST",headers:{"origin":origin,"sec-fetch-site":"same-origin","content-type":"application/json",...headers},
+  method:"POST",signal:AbortSignal.timeout(15000),headers:{"origin":origin,"sec-fetch-site":"same-origin","content-type":"application/json",...headers},
   body:JSON.stringify(body)});
  return {status:response.status,body:await response.json()};
 }
