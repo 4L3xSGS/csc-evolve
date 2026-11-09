@@ -190,3 +190,39 @@ test("NextDrop HTTP rejects CSRF, absent Auth0, F1 denial, forged tenant and unr
  const noObs=await admin.query("SELECT count(*)::int AS n FROM evolve_observations WHERE id='nextdrop-http-invalid-obs'");
  assert.equal(noObs.rows[0].n,0);
 });
+
+
+const {createEvolveHumanReviewPostgres}=load("evolve-human-review-postgres");
+const {handleEvolveHumanReviewPost}=load("evolve-human-review-http");
+const review=createEvolveHumanReviewPostgres(runtime);
+const reviewDeps={allowedOrigins:[origin],authenticate:async()=>principal,decide:review};
+function reviewRequest(input,headers={}){
+ return new Request(origin+"/api/evolve/human-review?objectiveId=f1-obj-a",{
+ method:"POST",headers:{"origin":origin,"content-type":"application/json","sec-fetch-site":"same-origin",...headers},body:JSON.stringify(input)});
+}
+test("NextDrop human F3/F6 decisions persist, audit, reject stale versions and isolate F1",async()=>{
+ await adapter.createAssessCase(principal,{id:"nextdrop-review-case",title:"NextDrop decision",evidenceRefs:["evolve-observation-source"]});
+ const input={phase:"assess",entityId:"nextdrop-review-case",decision:"approve",expectedVersion:1,rationale:"Evidence supports execution",evidenceRefs:["evolve-observation-source"]};
+ const approved=await handleEvolveHumanReviewPost(reviewRequest(input),reviewDeps);
+ assert.equal(approved.status,200);assert.deepEqual(await approved.json(),{status:"approved",version:2});
+ assert.equal((await handleEvolveHumanReviewPost(reviewRequest(input),reviewDeps)).status,409);
+ assert.equal(await adapter.createExecuteAction(principal,{id:"nextdrop-review-action",caseId:"nextdrop-review-case",description:"Fix routing",ownerId:principal.actorId}),"nextdrop-review-action");
+ await monitoring.proposeOptimization(principal,{id:"nextdrop-review-opt",caseId:"nextdrop-review-case",rationale:"SLA below target"});
+ const opt={phase:"optimize",entityId:"nextdrop-review-opt",decision:"request_evidence",expectedVersion:1,rationale:"Need a second observation",evidenceRefs:["evolve-observation-source"]};
+ assert.equal((await handleEvolveHumanReviewPost(reviewRequest(opt),reviewDeps)).status,200);
+ assert.equal((await handleEvolveHumanReviewPost(reviewRequest({...opt,expectedVersion:2,decision:"approve"}),reviewDeps)).status,200);
+ assert.equal((await admin.query("SELECT decision,version FROM evolve_optimizations WHERE id='nextdrop-review-opt'")).rows[0].decision,"approved");
+ const audit=await admin.query("SELECT event_type FROM evolve_audit WHERE entity_id=ANY($1::text[]) AND event_type LIKE '%approve' OR entity_id='nextdrop-review-opt' AND event_type LIKE '%request_evidence' ORDER BY id",[["nextdrop-review-case","nextdrop-review-opt"]]);
+ assert.deepEqual(audit.rows.map(x=>x.event_type),["assess.approve","optimize.request_evidence","optimize.approve"]);
+ const denied=await handleEvolveHumanReviewPost(reviewRequest({...input,entityId:"evolve-draft-a",decision:"reject"}),{...reviewDeps,authenticate:async()=>({...principal,actorId:"f1-reviewer-other"})});
+ assert.equal(denied.status,409);
+ const badEvidence=await handleEvolveHumanReviewPost(reviewRequest({...input,entityId:"evolve-draft-a",decision:"reject",evidenceRefs:["unknown"]}),reviewDeps);
+ assert.equal(badEvidence.status,409);
+});
+test("human review HTTP enforces CSRF, Auth0 and forbids client identity",async()=>{
+ const input={phase:"assess",entityId:"evolve-draft-a",decision:"approve",expectedVersion:1,rationale:"Reviewed",evidenceRefs:[]};
+ assert.equal((await handleEvolveHumanReviewPost(reviewRequest(input,{origin:"https://evil.invalid"}),reviewDeps)).status,403);
+ assert.equal((await handleEvolveHumanReviewPost(reviewRequest(input,{"sec-fetch-site":"cross-site"}),reviewDeps)).status,403);
+ assert.equal((await handleEvolveHumanReviewPost(reviewRequest(input),{...reviewDeps,authenticate:async()=>null})).status,401);
+ assert.equal((await handleEvolveHumanReviewPost(reviewRequest({...input,tenantId:"f1-tenant-b"}),reviewDeps)).status,403);
+});
