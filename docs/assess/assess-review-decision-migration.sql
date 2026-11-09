@@ -5,6 +5,8 @@ CREATE TABLE IF NOT EXISTS public.assess_review_decisions (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   tenant_id text NOT NULL,
   objective_id text NOT NULL,
+  idempotency_key text NOT NULL CHECK (length(btrim(idempotency_key)) BETWEEN 1 AND 128),
+  CONSTRAINT assess_review_idempotency_unique UNIQUE (tenant_id, idempotency_key),
   reviewer_id text NOT NULL,
   decision text NOT NULL CHECK (decision IN ('approved', 'rejected')),
   rationale text NOT NULL CHECK (length(btrim(rationale)) BETWEEN 1 AND 1000),
@@ -50,5 +52,5 @@ CREATE POLICY assess_review_audit_tenant_insert ON public.assess_review_audit
   );
 -- Runtime grants: SELECT/INSERT only; no UPDATE/DELETE/TRUNCATE.
 -- USAGE on identity sequences; no BYPASSRLS. Validate privileges and rollback.
--- Required future gates: idempotency, objective authorization, fingerprint verification,
+-- Required future gates: application-level idempotency handling, objective authorization, fingerprint verification,
 -- evidence ownership, migration upgrade path, transaction/rollback and concurrency tests.
