@@ -69,9 +69,10 @@ export function createPgAssessReviewAuditStore(runner: PgTransactionRunner): Rev
               JSON.stringify(storedEvidence) !== JSON.stringify(input.evidenceRefs)) {
             throw Error("Idempotency conflict: payload differs from original");
           }
-          if (!safeId(row.id) || !safeId(row.audit_id))
+          const auditId = row.audit_id;
+          if (!safeId(row.id) || !safeId(auditId))
             throw Error("Idempotency conflict: original audit receipt unavailable");
-          return { recordId: row.id, auditId: row.audit_id };
+          return { recordId: row.id, auditId };
         }
         if (!safeId(recordId)) throw Error("Decision insert did not return id");
         const audit = await client.query<{ id: string }>(
