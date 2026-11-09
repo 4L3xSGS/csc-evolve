@@ -40,3 +40,16 @@ jobs:
         run: bash tests/sql/assess-review-concurrency.sh
       - name: Verify replay receipts in disposable PostgreSQL
         run: psql -X -v ON_ERROR_STOP=1 -f tests/sql/assess-review-replay.integration.sql
+      - name: Set up non-owner runtime role for TypeScript adapter
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "ALTER ROLE evolve_review_runtime WITH PASSWORD 'ci-runtime-only'"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install isolated test dependencies
+        run: npm install --no-save --package-lock=false --no-audit --no-fund pg typescript
+      - name: Run real TypeScript adapter against PostgreSQL
+        env:
+          PG_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/evolve_assess_test
+          PG_RUNTIME_URL: postgresql://evolve_review_runtime:ci-runtime-only@localhost:5432/evolve_assess_test
+        run: node --test tests/integration/assess-review-adapter.pg.test.mjs
