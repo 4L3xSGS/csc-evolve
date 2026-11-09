@@ -1,6 +1,9 @@
 -- Disposable PostgreSQL 16 F3-F6 integration fixture; never run against production.
 GRANT SELECT, INSERT ON evolve_cases, evolve_evidence, evolve_actions,
  evolve_audit, evolve_metrics, evolve_observations, evolve_optimizations TO evolve_review_runtime;
+-- Human review uses optimistic UPDATE; scope remains enforced by FORCE RLS.
+GRANT UPDATE (status,version,updated_at) ON evolve_cases TO evolve_review_runtime;
+GRANT UPDATE (decision,version) ON evolve_optimizations TO evolve_review_runtime;
 GRANT USAGE, SELECT ON SEQUENCE evolve_audit_id_seq TO evolve_review_runtime;
 INSERT INTO f1_assess_memberships(auth0_subject,tenant_id,reviewer_id,active,can_review)
 VALUES ('auth0|evolve-a','f1-tenant-a','f1-reviewer-a',true,true)
