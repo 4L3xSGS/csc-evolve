@@ -14,7 +14,7 @@ export interface PgTransactionRunner {
   transaction<T>(tenantId: string, actorId: string, fn: (client: PgTransactionClient) => Promise<T>): Promise<T>;
 }
 
-const safeId = (value: unknown) => typeof value === "string" && value.trim().length > 0 && value.length <= 256;
+const safeId = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0 && value.length <= 256;
 
 /**
  * Requires pre-provisioned tables and RLS policies:
