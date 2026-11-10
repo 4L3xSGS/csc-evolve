@@ -1,0 +1,40 @@
+name: Methodology responsive browser validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/methodology-examples.tsx'
+      - 'src/components/technique-guide-card.tsx'
+      - 'tests/browser/journey-methodology-responsive.spec.mjs'
+      - 'playwright.methodology.config.mjs'
+      - '.github/workflows/methodology-responsive.yml'
+  workflow_dispatch:
+jobs:
+  responsive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Validate local desktop and mobile UI
+        run: npx playwright test --config playwright.methodology.config.mjs
+        env:
+          CI: 'true'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evolve-methodology-responsive-${{ github.run_number }}
+          path: |
+            test-results/methodology-html/
+            test-results/methodology-artifacts/
+          if-no-files-found: warn
+          retention-days: 7
