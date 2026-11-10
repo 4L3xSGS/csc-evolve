@@ -7,9 +7,9 @@ function load(name) {
   if (cache.has(name)) return cache.get(name);
   const source = readFileSync(new URL("../src/lib/"+name+".ts",import.meta.url),"utf8");
   const js = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
-  const module = {exports:{}}; cache.set(name,module.exports);
-  new Function("module","exports","require",js)(module,module.exports,(path)=>load(path.replace("./","")));
-  return module.exports;
+  const loaded = {exports:{}}; cache.set(name,loaded.exports);
+  new Function("module","exports","require",js)(loaded,loaded.exports,(path)=>load(path.replace("./","")));
+  return loaded.exports;
 }
 const {prepareIntegratedDecision} = load("integrated-agent-decision");
 const base = { objectiveId:"nextdrop", tenantId:"tenant-a", authenticatedTenantId:"tenant-a", objective:"Investigate delivery SLA gap", phase:"execute", evidenceRefs:["sla-86","target-95"], evidence:[{ref:"sla-86",verified:true},{ref:"target-95",verified:true}], approvedByHuman:false, method:{goal:"causal",complexity:"low"} };
