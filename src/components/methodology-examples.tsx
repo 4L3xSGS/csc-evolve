@@ -14,16 +14,16 @@ const cases: Case[] = [
     sourceLabel: "APQC — estudo de caso da cooperativa",
     caveat: "O caso real documenta estruturação da gestão por processos; o roteiro e as pontuações abaixo são exemplos didáticos, não instrumentos ou resultados publicados da cooperativa.",
     methods: [
-      {name:"Entrevistas estruturadas",purpose:"Captar percepções comparáveis de gestores e executores.",steps:["Definir escopo, perfis e perguntas comuns.","Perguntar: quem é dono do processo? Quais indicadores são acompanhados? Como se tratam exceções?","Registrar resposta, entrevistado, data, divergências e documentos citados.","Confrontar relatos entre áreas antes de formular conclusões."],output:"Roteiro respondido, divergências e solicitações de comprovação.",source:"https://www.gao.gov/assets/gao-04-394g.pdf"},
+      {name:"Entrevistas estruturadas",purpose:"Captar percepções comparáveis de gestores e executores.",steps:["Definir escopo, perfis e perguntas comuns.","Perguntar: quem é dono do processo? Quais indicadores são acompanhados? Como se tratam exceções?","Registrar resposta, entrevistado, data, divergências e documentos citados.","Confrontar relatos entre áreas antes de formular conclusões."],output:"Roteiro respondido, divergências e solicitações de comprovação.",source:"https://www.gao.gov/assets/a76793.html"},
       {name:"Modelo de maturidade",purpose:"Avaliar capacidades por critérios observáveis.",steps:["Selecionar dimensões adequadas ao objetivo (ex.: governança, execução, dados).","Definir âncoras descritivas e evidências exigidas por nível.","Comparar práticas observadas com os critérios, sem usar apenas média de opiniões.","Registrar nível proposto, confiança, lacunas e validação humana."],output:"Matriz por dimensão com nível justificado e lacunas; escala EVOLVE ilustrativa, não certificação PEMM.",source:"https://hbr.org/2007/04/the-process-audit"},
-      {name:"Análise de evidências",purpose:"Verificar se as práticas declaradas ocorrem de fato.",steps:["Solicitar política, procedimentos, atas, indicadores e logs.","Associar cada evidência ao critério e à fonte original.","Confrontar entrevista, documentos e registros operacionais.","Marcar comprovado, parcial ou não comprovado; solicitar complementação."],output:"Inventário rastreável de evidências e parecer de suficiência.",source:"https://www.gao.gov/assets/gao-04-394g.pdf"}
+      {name:"Análise de evidências",purpose:"Verificar se as práticas declaradas ocorrem de fato.",steps:["Solicitar política, procedimentos, atas, indicadores e logs.","Associar cada evidência ao critério e à fonte original.","Confrontar entrevista, documentos e registros operacionais.","Marcar comprovado, parcial ou não comprovado; solicitar complementação."],output:"Inventário rastreável de evidências e parecer de suficiência.",source:"https://www.gao.gov/assets/a76793.html"}
     ]
   },
   {
     sector: "Dispositivos médicos · manufatura · Estados Unidos",
     context: "Uma fabricante de dispositivos médicos precisava compreender fluxos de produção e reduzir tempos de atravessamento.",
     intervention: "Gestores receberam formação em Value Stream Mapping e mapearam famílias de produtos e oportunidades de melhoria no fluxo.",
-    result: "O relato do Lean Enterprise Institute registra redução de lead time de produção de 253 para 129 dias no programa de transformação. O resultado não deve ser atribuído exclusivamente ao desenho do VSM.",
+    result: "O relato do Lean Enterprise Institute registra redução do lead time total de produção, incluindo fornecedores, de 253 para 129 dias entre 2000 e 2003. O resultado decorre do programa Lean mais amplo, não exclusivamente do VSM.",
     source: "https://www.lean.org/the-lean-post/articles/lean-thinking-therapy-spreads-beyond-the-shop/",
     sourceLabel: "Lean Enterprise Institute — caso da fabricante",
     caveat: "O caso documenta VSM; os exemplos SIPOC e BPMN abaixo são reconstruções pedagógicas para demonstrar técnicas complementares, não artefatos publicados da empresa.",
@@ -54,7 +54,7 @@ const executeCases: Case[] = [
     sector:"Saúde hospitalar · Estados Unidos",
     context:"Um centro médico identificou transferências entre equipes e esperas na admissão de pacientes.",
     intervention:"Utilizou o Virginia Mason Production System, eventos de melhoria e desenho de um centro centralizado de admissões para simplificar a jornada.",
-    result:"A instituição descreve redução de esperas e transferências. A referência não fornece um percentual específico para este caso.",
+    result:"A instituição documenta a criação de um centro de admissões, com redução de esperas e transferências entre equipes, sem publicar percentual específico para esse caso.",
     source:"https://www.vmfh.org/about-vmfh/research-care-quality/virginia-mason-production-system/vmps-success-stories",
     sourceLabel:"Instituição hospitalar — histórias de melhoria VMPS",
     caveat:"O caso de melhoria do fluxo é documentado; BPMN, RACI e blueprint abaixo são modelos pedagógicos reconstruídos, não artefatos internos publicados.",
