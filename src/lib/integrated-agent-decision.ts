@@ -42,6 +42,7 @@ export function prepareIntegratedDecision(request: IntegratedDecisionRequest): I
       request.evidence.some(e => !e || typeof e.ref !== "string" || !e.verified || !request.evidenceRefs.includes(e.ref)) ||
       new Set(request.evidence.map(e => e.ref)).size !== request.evidence.length)
     return base("needs_evidence", ["Evidence references must be complete, unique and verified by a trusted adapter"], plan);
+  if (!["causal", "prioritize", "risk", "model", "improve", "simple-action"].includes(request.method.goal as string)) return base("blocked", ["Unknown method goal"], plan);
   let methods: MethodRecommendation;
   try { methods = recommendMethods({ ...request.method, objective: request.objective }); }
   catch { return base("blocked", ["Invalid method request"], plan); }
