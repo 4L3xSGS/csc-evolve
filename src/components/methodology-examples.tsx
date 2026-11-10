@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { StageSlug, Deliverable } from "@/lib/evolve";
 
 type Method = { name: string; purpose: string; steps: string[]; output: string; source: string };
-type Case = { sector: string; context: string; intervention: string; result: string; source: string; sourceLabel: string; caveat: string; methods: Method[] };
+type Case = { referenceType?: "case" | "method"; sector: string; context: string; intervention: string; result: string; source: string; sourceLabel: string; caveat: string; methods: Method[] };
 const cases: Case[] = [
   {
     sector: "Serviços financeiros · cooperativa de crédito · Estados Unidos",
@@ -79,8 +79,9 @@ const executeCases: Case[] = [
     ]
   },
   {
+    referenceType:"method",
     sector:"Serviços públicos digitais · Reino Unido",
-    context:"Uma organização pública estabelece padrões para projetar, construir e avaliar serviços digitais com foco nas necessidades dos usuários.",
+    context:"Referência institucional de padrões para projetar, construir e avaliar serviços digitais com foco nas necessidades dos usuários. Não é um caso empresarial individual de automação.",
     intervention:"O Service Standard e o Service Manual orientam pesquisa com usuários, desenho iterativo, integração de equipes e avaliação antes da operação.",
     result:"A organização publica padrões, orientações e critérios de avaliação; não se trata de um único projeto de automação com ganhos financeiros atribuíveis.",
     source:"https://www.gov.uk/service-manual/service-standard",
@@ -99,17 +100,18 @@ export function MethodologyExamples({stage,deliverable,index}:{stage:StageSlug;d
  const [expanded,setExpanded]=useState(false);
  const [openMethod,setOpenMethod]=useState<number|null>(null);
  const example=stage==="assess"?cases[index]:stage==="execute"?executeCases[index]:undefined;
+ const isMethodReference=example?.referenceType==="method";
  return <div className="mt-5 rounded-xl border border-teal-400/20 bg-teal-950/20 p-4 text-sm">
   <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)} className="flex w-full items-center justify-between gap-3 text-left font-semibold text-teal-300">
-   <span>{example?"Explorar caso real e modelos das técnicas":"Ver exemplo de aplicação"}</span><span aria-hidden="true">{expanded?"−":"+"}</span>
+   <span>{example?"Explorar referência, fontes e modelos das técnicas":"Ver exemplo de aplicação"}</span><span aria-hidden="true">{expanded?"−":"+"}</span>
   </button>
   {expanded&&<div className="mt-4 space-y-4">
    {example?<><div className="rounded-xl border border-white/10 bg-slate-950/30 p-4">
-     <p className="text-xs font-semibold uppercase tracking-wider text-teal-300">Caso real anonimizado · {example.sector}</p>
-     <h4 className="mt-3 font-semibold text-white">Desafio e entrega</h4>
+     <p className="text-xs font-semibold uppercase tracking-wider text-teal-300">{isMethodReference?"Referência metodológica institucional":"Caso empresarial documentado"} · {example.sector}</p>
+     <h4 className="mt-3 font-semibold text-white">{isMethodReference?"Abordagem e aplicação":"Desafio e entrega"}</h4>
      <p className="mt-2 text-slate-300"><strong>Contexto:</strong> {example.context}</p>
      <p className="mt-2 text-slate-300"><strong>Trabalho realizado:</strong> {example.intervention}</p>
-     <p className="mt-2 text-slate-300"><strong>Resultado documentado:</strong> {example.result}</p>
+     <p className="mt-2 text-slate-300"><strong>{isMethodReference?"Escopo da referência:":"Resultado documentado:"}</strong> {example.result}</p>
      <a href={example.source} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block break-words font-semibold text-teal-300 underline underline-offset-4">Consultar fonte original — {example.sourceLabel} ↗</a>
    </div>
    <div className="rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-xs text-amber-100"><strong>Limite da evidência:</strong> {example.caveat}</div>
