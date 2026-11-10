@@ -1,0 +1,33 @@
+name: Methodology examples browser homologation
+on:
+  push:
+    branches: [feat/methodology-example-library]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  methodology-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Run responsive UI tests on local Next.js
+        run: npx playwright test --config playwright.methodology.config.mjs
+      - name: Upload screenshots and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evolve-methodology-examples
+          path: |
+            test-results/methodology-evidence/
+            test-results/methodology-html/
+            test-results/methodology-artifacts/
+          if-no-files-found: warn
+          retention-days: 14
