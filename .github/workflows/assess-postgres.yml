@@ -80,6 +80,7 @@ jobs:
           EVOLVE_LIFECYCLE_HTTP_ENABLED: "true"
           EVOLVE_MONITOR_OPTIMIZE_HTTP_ENABLED: "true"
           EVOLVE_HUMAN_REVIEW_HTTP_ENABLED: "true"
+          EVOLVE_AGENT_DECISION_HTTP_ENABLED: "true"
           ASSESS_REVIEW_ALLOWED_ORIGIN: https://evolve.test.invalid
           ASSESS_REVIEW_DATABASE_URL: postgresql://evolve_review_runtime:ci-runtime-only@localhost:5432/evolve_assess_test
           PG_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/evolve_assess_test
