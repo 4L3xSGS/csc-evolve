@@ -14,15 +14,15 @@ for(const size of sizes){
     await expect(product.getByText("Resultado documentado")).toBeVisible();
     const guide=product.getByRole("article").first();
     await guide.getByRole("button").first().click();
-    await expect(guide.getByText("Passo a passo")).toBeVisible();
+    await expect(guide.getByText("Como a técnica é aplicada na prática")).toBeVisible();
+    await expect(guide.getByText("O que acontece durante a análise.")).toBeVisible();
+    await expect(guide.getByText("Como os resultados são validados.")).toBeVisible();
     await expect(guide.getByText("Entregável esperado")).toBeVisible();
-    await expect(guide.getByText("Pré-avaliação metodológica · simulação local")).toBeVisible();
-    await guide.getByPlaceholder("Ex.: reduzir o tempo de expedição").fill("Reduzir atrasos");
-    await expect(guide.getByRole("status")).toContainText("validar as evidências");
-    await guide.getByLabel("Qualidade das evidências").selectOption("adequate");
-    await expect(guide.getByRole("status")).toContainText("abordagem simples");
-    await guide.getByLabel("Complexidade do problema").selectOption("high");
-    await expect(guide.getByRole("status")).toContainText("Técnica candidata");
+    await expect(guide.getByText("Critérios para a Inteligência Metodológica")).toBeVisible();
+    await expect(guide.locator("textarea")).toHaveCount(0);
+    await expect(guide.locator("input")).toHaveCount(0);
+    await expect(guide.getByText("Passo a passo")).toHaveCount(0);
+
    }
    const viewport=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:window.innerWidth}));
    expect(viewport.scroll).toBeLessThanOrEqual(viewport.width+2);
