@@ -48,11 +48,57 @@ const cases: Case[] = [
     ]
   }
 ];
+
+const executeCases: Case[] = [
+  {
+    sector:"Saúde hospitalar · Estados Unidos",
+    context:"Um centro médico identificou transferências entre equipes e esperas na admissão de pacientes.",
+    intervention:"Utilizou o Virginia Mason Production System, eventos de melhoria e desenho de um centro centralizado de admissões para simplificar a jornada.",
+    result:"A instituição descreve redução de esperas e transferências. A referência não fornece um percentual específico para este caso.",
+    source:"https://www.vmfh.org/about-vmfh/research-care-quality/virginia-mason-production-system/vmps-success-stories",
+    sourceLabel:"Instituição hospitalar — histórias de melhoria VMPS",
+    caveat:"O caso de melhoria do fluxo é documentado; BPMN, RACI e blueprint abaixo são modelos pedagógicos reconstruídos, não artefatos internos publicados.",
+    methods:[
+      {name:"BPMN",purpose:"Representar o fluxo futuro, decisões e exceções.",steps:["Evento inicial: paciente chega; final: paciente encaminhado.","Definir raias para recepção, admissão e equipe clínica.","Modelar registro → conferência → gateway documentação completa? → encaminhamento ou correção.","Validar regras e exceções com equipes; versionar o desenho TO-BE."],output:"Modelo TO-BE com tarefas, responsáveis, gateways e controles.",source:"https://www.omg.org/spec/BPMN/2.0.2"},
+      {name:"RACI",purpose:"Definir responsabilidade operacional e decisória.",steps:["Listar atividades: registrar chegada, validar documentação, definir encaminhamento.","Atribuir R (executa), A (responde), C (consultado) e I (informado) por atividade.","Exemplo ilustrativo: conferência — central de admissões R/A, recepção C, clínica I.","Resolver lacunas e sobreposições com responsáveis antes da aprovação."],output:"Matriz RACI com um accountable claro por atividade.",source:"https://www.atlassian.com/work-management/project-management/raci-chart"},
+      {name:"Design de serviços",purpose:"Projetar experiência do paciente e operação de suporte.",steps:["Mapear jornada: chegada, registro, espera e atendimento.","Separar ações visíveis (acolhimento) e bastidores (cadastro e preparação clínica).","Identificar pontos de contato, emoções, filas e falhas.","Prototipar mudanças e validar a experiência com usuários e equipes."],output:"Service blueprint TO-BE com frontstage, backstage e pontos de contato.",source:"https://www.ideo.com/case-study/a-hospital-centered-on-the-patient-experience"}
+    ]
+  },
+  {
+    sector:"Serviços financeiros e bancários · Singapura",
+    context:"Uma instituição financeira conduziu transformação digital plurianual, coordenando modernização de sistemas, resiliência e novas capacidades tecnológicas.",
+    intervention:"Estruturou programas de modernização e desenvolvimento de capacidades, incluindo iniciativa tecnológica plurianual e acompanhamento de resultados.",
+    result:"O relatório institucional de 2025 descreve redução de 25% no tempo de implantação de código na plataforma de dados e automação de mais de 85% dos testes de regressão; não atribuir esses resultados a um único roadmap.",
+    source:"https://www.dbs.com/annualreports/2025/cio-statement.html",
+    sourceLabel:"Relatório anual — declaração do CIO",
+    caveat:"O programa e indicadores são públicos; roadmap detalhado, matriz de riscos e WSJF abaixo são exemplos do EVOLVE, não documentos internos do banco.",
+    methods:[
+      {name:"Roadmap de implementação",purpose:"Sequenciar iniciativas, entregas e dependências.",steps:["Onda 1: estabilizar dados e governança; marco: baseline validada.","Onda 2: piloto tecnológico; marco: critérios de aceite atendidos.","Onda 3: expansão gradual; marco: operação e suporte preparados.","Para cada marco registrar dono, datas, dependências e evidências de conclusão."],output:"Roadmap por ondas com marcos, responsáveis e dependências.",source:"https://www.dbs.com/annualreports/2025/cio-statement.html"},
+      {name:"Gestão de riscos",purpose:"Antecipar eventos que podem comprometer resultados.",steps:["Identificar riscos de integração, qualidade de dados, segurança e adoção.","Classificar probabilidade, impacto, responsável e gatilhos.","Definir prevenção, contingência e risco residual.","Reavaliar riscos em cada gate de decisão e registrar aceite humano."],output:"Registro de riscos e plano de respostas rastreável.",source:"https://www.iso.org/iso-31000-risk-management.html"},
+      {name:"Priorização por valor",purpose:"Ordenar iniciativas conforme custo do atraso e capacidade.",steps:["Estimar valor, urgência, redução de risco e tamanho relativo.","Exemplo didático: iniciativa A (8+8+5)/3 = 7; B (5+5+3)/2 = 6,5.","Classificar com WSJF quando as estimativas forem comparáveis.","Verificar dependências, obrigações e restrições antes de confirmar sequência."],output:"Ranking fundamentado, premissas e decisões de priorização.",source:"https://scaledagileframework.com/wsjf/"}
+    ]
+  },
+  {
+    sector:"Serviços públicos digitais · Reino Unido",
+    context:"Uma organização pública estabelece padrões para projetar, construir e avaliar serviços digitais com foco nas necessidades dos usuários.",
+    intervention:"O Service Standard e o Service Manual orientam pesquisa com usuários, desenho iterativo, integração de equipes e avaliação antes da operação.",
+    result:"A organização publica padrões, orientações e critérios de avaliação; não se trata de um único projeto de automação com ganhos financeiros atribuíveis.",
+    source:"https://www.gov.uk/service-manual/service-standard",
+    sourceLabel:"Manual e padrão de serviços digitais do governo",
+    caveat:"As práticas e padrões são reais; requisitos, histórias e cenários a seguir são reconstruções do caso fictício NextDrop e não artefatos de um serviço público específico.",
+    methods:[
+      {name:"Mapeamento de requisitos",purpose:"Converter problemas e regras em especificações verificáveis.",steps:["RF-01: importar pedidos elegíveis; RF-02: sugerir agrupamento de rotas.","RF-03: exigir aprovação do supervisor antes da liberação.","RNF-01: controlar autorização; RNF-02: manter trilha de auditoria.","Registrar origem, regras, integrações, exceções e validação com usuários."],output:"Catálogo de requisitos funcionais, não funcionais e matriz de rastreabilidade.",source:"https://www.ireb.org/en/cpre/foundation/"},
+      {name:"User stories",purpose:"Expressar necessidades do ponto de vista do usuário.",steps:["Identificar perfil: supervisor de expedição.","Escrever: Como supervisor, quero revisar a rota sugerida para reduzir planejamento manual sem perder controle.","Dividir a história em capacidades testáveis e explicitar dependências.","Refinar com usuários e vincular à regra e ao requisito correspondente."],output:"História US-001 com valor, prioridade, dependências e requisitos associados.",source:"https://www.atlassian.com/agile/project-management/user-stories"},
+      {name:"Critérios de aceite",purpose:"Definir comportamento verificável para homologação.",steps:["Dado que existe proposta pendente e supervisor autorizado, quando aprovar a versão atual, então registrar decisão e auditoria.","Dado que a proposta mudou de versão, quando tentar aprovar versão antiga, então impedir alteração.","Dado que o usuário não tem permissão, quando solicitar aprovação, então negar sem alterar estado.","Implementar testes automatizados e revisar evidências antes da aprovação."],output:"Cenários Gherkin positivos, negativos e de concorrência.",source:"https://cucumber.io/docs/gherkin/reference/"}
+    ]
+  }
+];
+
 const fallback:Record<StageSlug,string>={assess:"",execute:"Exemplo didático: descrever fluxo futuro, responsáveis, piloto e critérios de aceite.",monitor:"Exemplo didático: definir indicadores, fontes, baseline, frequência e validação de resultados.",optimize:"Exemplo didático: testar hipótese, medir resultados e decidir sobre padronização ou expansão."};
 export function MethodologyExamples({stage,deliverable,index}:{stage:StageSlug;deliverable:Deliverable;index:number}){
  const [expanded,setExpanded]=useState(false);
  const [openMethod,setOpenMethod]=useState<number|null>(null);
- const example=stage==="assess"?cases[index]:undefined;
+ const example=stage==="assess"?cases[index]:stage==="execute"?executeCases[index]:undefined;
  return <div className="mt-5 rounded-xl border border-teal-400/20 bg-teal-950/20 p-4 text-sm">
   <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)} className="flex w-full items-center justify-between gap-3 text-left font-semibold text-teal-300">
    <span>{example?"Explorar caso real e modelos das técnicas":"Ver exemplo de aplicação"}</span><span aria-hidden="true">{expanded?"−":"+"}</span>
