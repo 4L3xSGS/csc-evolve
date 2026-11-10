@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:navigation": "node --test tests/navigation.test.mjs tests/journey-real-case-coverage.test.mjs",
+    "test:navigation": "node --test tests/navigation.test.mjs tests/journey-real-case-coverage.test.mjs tests/journey-technique-guides.test.mjs",
     "test:auth": "node --test tests/auth.test.mjs",
     "test:contract": "node --test tests/process-contract.test.mjs",
     "test:monitor": "node --test tests/monitor-contract.test.mjs",
