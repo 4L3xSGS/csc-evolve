@@ -43,7 +43,7 @@ const explanation:Record<keyof typeof groups,{context:string;practice:string;val
  decision:"A governança decide entre padronizar, ajustar, repetir ou abandonar a mudança. Automação e IA exigem controles adicionais e supervisão humana quando aplicáveis."
  }
 };
-function category(name:string){return Object.entries(groups).find(([,names])=>names.includes(name))?.[0] as keyof typeof workflow|undefined;}
+function category(name:string){return Object.entries(groups).find(([,names])=>names.includes(name))?.[0] as keyof typeof explanation|undefined;}
 function diagram(name:string){
  if(name==="SIPOC")return ["Fornecedor","Entrada","Processo","Saída","Cliente"];
  if(name==="BPMN")return ["Início","Atividade","Decisão","Saída / exceção"];
