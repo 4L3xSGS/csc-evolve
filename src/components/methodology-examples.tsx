@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { StageSlug, Deliverable } from "@/lib/evolve";
+import {TechniqueGuideCard} from "@/components/technique-guide-card";
 
 type Example={company:string;sector:string;product:string;context:string;relevance:string;outcome:string;source:string;caveat:string};
 const productExamples:Record<StageSlug,Example[]>={
@@ -87,18 +88,7 @@ export function MethodologyExamples({stage,deliverable,index}:{stage:StageSlug;d
    <div className="border-t border-white/10 pt-4">
     <strong className="text-slate-100">Técnicas e metodologias — conceito e aplicação prática</strong>
     <p className="mt-2 text-xs leading-relaxed text-slate-400">Orientações didáticas alinhadas às áreas de conhecimento do BPM CBOK (ABPMP) e à visão de processos da BPTrends. Técnicas de Lean, qualidade, métodos ágeis e outras disciplinas são identificadas como complementares, sem atribuir seu conteúdo literalmente a essas publicações.</p>
-    <div className="mt-3 space-y-3">{deliverable.techniques.map((technique,i)=>{
-     const guide=techniqueExamples[technique];
-     return <div key={technique+"-"+i} className="rounded-lg border border-white/10 bg-slate-900/20 p-3">
-      <p className="font-semibold text-teal-200">{technique}</p>
-      {guide?<div className="mt-2 space-y-2 text-slate-300">
-       <p><strong className="text-slate-100">O que é:</strong> {guide.concept}</p>
-       <p><strong className="text-slate-100">Exemplo prático (NextDrop — fictício):</strong> {guide.application}</p>
-       <p><strong className="text-slate-100">Entregável esperado:</strong> {guide.output}</p>
-       <p className="text-xs text-slate-400"><strong>Referencial conceitual:</strong> {guide.reference}</p>
-      </div>:<p className="mt-2 text-amber-200">Técnica sem guia validado; requer detalhamento metodológico antes da aplicação.</p>}
-     </div>;
-    })}</div>
+    <div className="mt-3 space-y-3">{deliverable.techniques.map((technique,i)=>{const guide=techniqueExamples[technique];return guide?<TechniqueGuideCard key={technique+"-"+i} name={technique} guide={guide} stage={stage} product={deliverable.title}/>:<p key={technique+"-"+i} className="text-amber-200">Guia pendente: {technique}</p>;})}</div>
    </div>
    <p className="border-t border-white/10 pt-3 text-xs text-slate-400">Os exemplos práticos usam o cenário fictício NextDrop e não descrevem ferramentas comprovadamente utilizadas pela empresa real acima. O agente de Inteligência Metodológica deve avaliar objetivo, evidências e contexto, recomendar somente as técnicas necessárias e justificar inclusive a opção de não aplicar uma técnica formal.</p>
   </div>}
