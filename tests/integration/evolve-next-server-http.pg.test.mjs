@@ -55,3 +55,27 @@ test("real Next.js HTTP: NextDrop F3/F6 human review, F1 and audit in PG16",asyn
  const row=await admin.query("SELECT status,version FROM evolve_cases WHERE id=$1",[caseId]);
  assert.deepEqual(row.rows[0],{status:"approved",version:2});
 });
+
+test("real Next.js HTTP: governed NextDrop agent proposal uses Auth0 F1 verified evidence and PostgreSQL audit",async()=>{
+ const payload={objective:"Investigate NextDrop SLA gap 86 to 95",phase:"execute",
+  evidenceRefs:["evolve-observation-source"],method:{goal:"causal",complexity:"low"}};
+ const before=await admin.query("SELECT count(*)::int AS n FROM evolve_audit WHERE event_type='agents.decision.proposed' AND objective_id='f1-obj-a'");
+ const proposed=await post("agent-decision",payload);
+ assert.equal(proposed.status,200,JSON.stringify(proposed.body));
+ assert.equal(proposed.body.status,"awaiting_human_review");
+ assert.deepEqual(proposed.body.methods.selectedMethods,["five-whys"]);
+ assert.deepEqual(proposed.body.selectedAgents,["process-designer"]);
+ assert.equal(proposed.body.executionAuthorized,false);
+ assert.equal(proposed.body.requiresHumanApproval,true);
+ assert.ok(proposed.body.rejectedAlternatives.length>0);
+ const after=await admin.query("SELECT count(*)::int AS n FROM evolve_audit WHERE event_type='agents.decision.proposed' AND objective_id='f1-obj-a'");
+ assert.equal(after.rows[0].n,before.rows[0].n+1);
+ assert.equal((await post("agent-decision",{...payload,evidenceRefs:["unknown"]})).status,403);
+ assert.equal((await post("agent-decision",{...payload,tenantId:"f1-tenant-b"})).status,403);
+ assert.equal((await post("agent-decision",{...payload,method:{goal:"prioritize"}})).status,422);
+ assert.equal((await post("agent-decision",payload,{"origin":"https://evil.invalid"})).status,403);
+ const assess=await post("agent-decision",{...payload,phase:"assess"});
+ assert.equal(assess.status,200);assert.deepEqual(assess.body.selectedAgents,[]);
+ const monitor=await post("agent-decision",{...payload,phase:"monitor"});
+ assert.equal(monitor.status,200);assert.deepEqual(monitor.body.selectedAgents,[]);
+});
