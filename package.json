@@ -14,7 +14,7 @@
     "test:monitor": "node --test tests/monitor-contract.test.mjs",
     "test:capabilities": "node --test tests/capability-narratives.test.mjs",
     "test:e2e": "node --test tests/enterprise-e2e.test.mjs",
-    "test:methods": "node --test tests/method-intelligence*.test.mjs tests/agent-orchestration.test.mjs tests/agent-handoff.test.mjs tests/assess-agent-flow.test.mjs tests/assess-review-decision.test.mjs tests/assess-review-service.test.mjs tests/assess-review-postgres.test.mjs tests/assess-review-pg-runner.test.mjs tests/assess-review-http.test.mjs tests/assess-review-f1-postgres.test.mjs tests/assess-review-route.test.mjs tests/evolve-f3-f5.test.mjs tests/evolve-f3-f4-http.test.mjs tests/evolve-f5-f6-http.test.mjs",
+    "test:methods": "node --test tests/method-intelligence*.test.mjs tests/agent-orchestration.test.mjs tests/governed-agent-plan.test.mjs tests/agent-handoff.test.mjs tests/assess-agent-flow.test.mjs tests/assess-review-decision.test.mjs tests/assess-review-service.test.mjs tests/assess-review-postgres.test.mjs tests/assess-review-pg-runner.test.mjs tests/assess-review-http.test.mjs tests/assess-review-f1-postgres.test.mjs tests/assess-review-route.test.mjs tests/evolve-f3-f5.test.mjs tests/evolve-f3-f4-http.test.mjs tests/evolve-f5-f6-http.test.mjs",
     "test:browser:homologation": "playwright test --config playwright.config.mjs",
     "test:evolve": "node --test tests/evolve-f3-f5.test.mjs"
   },
