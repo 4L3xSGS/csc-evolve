@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { StageSlug, Deliverable } from "@/lib/evolve";
+import {TechniqueGuideCard} from "@/components/technique-guide-card";
 
 type Example={company:string;sector:string;product:string;context:string;relevance:string;outcome:string;source:string;caveat:string};
 const productExamples:Record<StageSlug,Example[]>={
@@ -25,41 +26,42 @@ const productExamples:Record<StageSlug,Example[]>={
   {company:"DBS Bank",sector:"Serviços financeiros · Singapura",product:"Escala e replicabilidade",context:"O DBS expandiu práticas de transformação digital e medição de valor em suas operações.",relevance:"A referência mostra como condicionar a expansão à adoção, aos resultados econômicos e à capacidade de execução.",outcome:"Em 2023, clientes digitais alcançaram 62% dos clientes dos negócios de consumo e PMEs em Singapura e Hong Kong.",source:"https://www.dbs.com/annualreports/2023/cfo-statement.html",caveat:"Resultado de adoção digital do segmento informado, não efeito isolado de um plano de escala."}
  ]
 };
-const techniqueExamples:Record<string,string>={
- "Entrevistas estruturadas":"Entrevistar supervisores dos três turnos com o mesmo roteiro sobre filas, atrasos e exceções.",
- "Modelo de maturidade":"Pontuar dados, governança e execução de 1 a 5 usando critérios previamente definidos.",
- "Análise de evidências":"Confrontar registros de entregas, relatórios de turno e relatos para validar os gargalos.",
- "BPMN":"Representar tarefas, decisões, raias e exceções do processo atual ou futuro.",
- "SIPOC":"Relacionar fornecedores, entradas, processo, saídas e clientes da expedição.",
- "Value Stream Mapping":"Medir espera e processamento entre recebimento, separação e despacho.",
- "Matriz impacto × esforço":"Comparar roteirização assistida com reorganização de turnos antes de priorizar.",
- "Análise de causa-raiz":"Investigar por que as entregas atrasam usando 5 porquês e evidências de operação.",
- "Business case preliminar":"Estimar custo de implantação e potencial redução de atrasos, registrando premissas.",
- "RACI":"Definir quem executa, aprova, é consultado e informado na liberação de rotas.",
- "Design de serviços":"Desenhar a experiência do operador e do cliente durante uma entrega com exceção.",
- "Roadmap de implementação":"Separar piloto, avaliação e expansão em ondas com marcos de decisão.",
- "Gestão de riscos":"Registrar risco de indisponibilidade do sistema e plano manual de contingência.",
- "Priorização por valor":"Ordenar iniciativas por benefício esperado, custo, urgência e evidências disponíveis.",
- "Mapeamento de requisitos":"Definir quais dados de pedido, veículo e rota a solução precisa receber.",
- "User stories":"Como supervisor, quero revisar sugestões de rota antes de confirmar a expedição.",
- "Critérios de aceite":"A proposta de rota deve permitir rejeição justificada e registrar quem aprovou.",
- "Árvore de indicadores":"Relacionar SLA final com tempo de triagem, roteirização e taxa de reentrega.",
- "Definição de baseline":"Usar a taxa inicial ilustrativa de 86% como referência, com período e fonte definidos.",
- "Matriz de métricas":"Documentar KPI, fórmula, unidade, responsável, origem e periodicidade.",
- "Design de dashboards":"Organizar cartões de SLA, tendência diária e distribuição por turno.",
- "Análise de tendências":"Comparar a evolução semanal do SLA e identificar padrões por dia e turno.",
- "Gestão visual":"Sinalizar desvios em relação à meta de 95% sem esconder a variação histórica.",
- "Benefit tracking":"Registrar ganhos previstos, medidos e validados separadamente.",
- "Análise de variação":"Investigar diferenças entre o SLA previsto e o realizado após o piloto.",
- "Rituais de performance":"Revisar semanalmente indicadores, ações corretivas e responsáveis.",
- "PDCA":"Planejar ajuste de janelas, executar piloto, conferir SLA e padronizar ou revisar.",
- "Kaizen":"Testar pequena mudança na triagem sugerida pela equipe do turno.",
- "Análise exploratória":"Analisar distribuição horária de pedidos antes de propor um modelo preditivo.",
- "Avaliação de casos de uso":"Comparar previsão de picos com regras simples e justificar a opção escolhida.",
- "Governança de IA":"Exigir responsável, rastreabilidade, revisão humana e critérios de suspensão do modelo.",
- "Modelo de replicabilidade":"Verificar se outra unidade possui dados, equipe e processo comparáveis ao piloto.",
- "Gestão da mudança":"Preparar treinamento, comunicação e canal de dúvidas para os operadores.",
- "Plano de escala":"Definir critérios de entrada, suporte e monitoramento para cada nova unidade."
+type TechniqueGuide={concept:string;application:string;output:string;reference:string};
+const techniqueExamples:Record<string,TechniqueGuide>={
+ "Entrevistas estruturadas":{concept:"Elicitação de conhecimento com perguntas padronizadas a participantes do processo.",application:"Ouvir supervisores dos três turnos com as mesmas perguntas sobre filas, atrasos e exceções; comparar respostas com registros.",output:"Roteiro, síntese de divergências e hipóteses a validar.",reference:"BPM CBOK · análise de processos"},
+ "Modelo de maturidade":{concept:"Avaliação da capacidade de gerir processos por critérios e níveis explícitos; a escala precisa ser definida.",application:"Pontuar governança, indicadores, papéis e melhoria contínua de 1 a 5, justificando cada nota com evidências.",output:"Perfil de maturidade, lacunas e prioridades de evolução.",reference:"BPM CBOK / BPTrends · capacidade de BPM"},
+ "Análise de evidências":{concept:"Triangulação de fontes para distinguir percepção, fato observado e hipótese.",application:"Conferir relatos de atraso com timestamps de pedidos, relatórios de turno e registros de reentrega.",output:"Achados com fonte, confiabilidade e lacunas de dados.",reference:"BPM CBOK · análise de processos"},
+ "BPMN":{concept:"Notação padronizada para representar eventos, atividades, decisões, fluxos e responsabilidades.",application:"Desenhar do recebimento do pedido ao despacho, com gateways para exceções e raias por área; validar com operadores.",output:"Diagrama AS-IS ou TO-BE compreensível e validado.",reference:"BPM CBOK · modelagem; BPMN é padrão OMG"},
+ "SIPOC":{concept:"Visão de alto nível de fornecedores, entradas, processo, saídas e clientes, útil para delimitar escopo.",application:"Identificar quem fornece pedidos, dados de estoque e veículos; registrar as saídas da expedição e seus destinatários.",output:"SIPOC com fronteiras e interfaces do processo.",reference:"BPTrends / BPM CBOK · visão ponta a ponta; técnica de origem Six Sigma"},
+ "Value Stream Mapping":{concept:"Mapa de fluxo de valor que evidencia tempos de processamento, espera e desperdícios.",application:"Medir o tempo de separação, fila, roteirização e despacho por pedido; distinguir trabalho efetivo de espera.",output:"Mapa de fluxo de valor com lead time e gargalos.",reference:"Lean · técnica complementar à análise BPM"},
+ "Matriz impacto × esforço":{concept:"Comparação relativa de alternativas por benefício esperado e esforço de implementação.",application:"Posicionar roteirização assistida e redistribuição de turnos por impacto no SLA, custo e complexidade, explicitando premissas.",output:"Matriz priorizada com critérios transparentes.",reference:"BPM CBOK · melhoria e priorização; matriz gerencial complementar"},
+ "Análise de causa-raiz":{concept:"Investigação de mecanismos que produzem o problema, sem confundir sintoma e causa.",application:"Usar 5 Porquês em atrasos por turno e confirmar hipóteses com dados de chegada e expedição.",output:"Árvore de causas e evidências para cada hipótese.",reference:"BPM CBOK · análise de processos; 5 Porquês de origem Lean"},
+ "Business case preliminar":{concept:"Estimativa estruturada de custos, benefícios, riscos e premissas para apoiar decisão.",application:"Estimar investimento de roteirização, redução plausível de atrasos e prazo de retorno com cenários.",output:"Business case com hipóteses e sensibilidade.",reference:"BPM CBOK · transformação; análise econômica complementar"},
+ "RACI":{concept:"Matriz de responsabilidades: responsável por executar, aprovador, consultado e informado.",application:"Definir quem prepara rotas, quem aprova alterações, quem informa motoristas e quem trata exceções.",output:"Matriz RACI sem ambiguidades de decisão.",reference:"BPM CBOK / BPTrends · organização e governança"},
+ "Design de serviços":{concept:"Desenho da experiência e das interações entre pessoas, canais e operações de suporte.",application:"Mapear a jornada de entrega com atraso, contatos do cliente e ações internas para resolução.",output:"Blueprint de serviço e pontos de melhoria.",reference:"Design de serviços · complementar ao BPM"},
+ "Roadmap de implementação":{concept:"Sequência de mudanças com dependências, marcos e critérios de decisão.",application:"Planejar piloto de roteirização em um turno, avaliar indicadores e só depois expandir.",output:"Roadmap em ondas com responsáveis e gates.",reference:"BPM CBOK · transformação de processos; gestão de projetos"},
+ "Gestão de riscos":{concept:"Identificação, avaliação, tratamento e monitoramento de eventos que ameaçam objetivos.",application:"Avaliar indisponibilidade do roteirizador, falhas de dados e resistência à adoção; prever operação manual.",output:"Registro de riscos, respostas e responsáveis.",reference:"BPM CBOK · governança; gestão de riscos complementar"},
+ "Priorização por valor":{concept:"Ordenação de iniciativas segundo valor esperado, urgência, esforço, risco e alinhamento estratégico.",application:"Comparar automação de rotas e ajuste de janelas pelo impacto no SLA e custo por entrega.",output:"Backlog ordenado com justificativas e trade-offs.",reference:"BPM CBOK / BPTrends · alinhamento estratégico"},
+ "Mapeamento de requisitos":{concept:"Especificação verificável de necessidades funcionais, dados, regras e restrições.",application:"Definir campos de pedido, capacidade de veículo, horários e regras de exceção para roteirização.",output:"Catálogo rastreável de requisitos e regras.",reference:"BPM CBOK · desenho e implementação; engenharia de requisitos"},
+ "User stories":{concept:"Descrição concisa de uma necessidade sob a perspectiva de um usuário e seu valor.",application:"Como supervisor, quero revisar uma rota sugerida para evitar despachos inviáveis.",output:"Histórias com ator, necessidade e valor.",reference:"Método ágil · complementar ao desenho BPM"},
+ "Critérios de aceite":{concept:"Condições observáveis que determinam se uma solução atende ao requisito.",application:"Dado um pedido sem endereço válido, a rota não deve ser aprovada; o sistema registra motivo e responsável.",output:"Cenários de aceite testáveis.",reference:"Engenharia de requisitos / métodos ágeis"},
+ "Árvore de indicadores":{concept:"Decomposição de um resultado em fatores que o influenciam, explicitando relações e hipóteses.",application:"Relacionar SLA com tempo de triagem, disponibilidade de frota, tempo de roteirização e reentregas.",output:"Mapa causal de indicadores a validar.",reference:"BPM CBOK / BPTrends · medição de desempenho"},
+ "Definição de baseline":{concept:"Fixação de uma referência inicial mensurável antes da intervenção.",application:"Registrar SLA inicial de 86%, período, população de pedidos, fórmula e fonte; verificar qualidade da medição.",output:"Linha de base auditável para comparação.",reference:"BPM CBOK · medição de desempenho"},
+ "Matriz de métricas":{concept:"Dicionário de indicadores com fórmula, fonte, frequência, meta e responsável.",application:"Definir SLA como entregas no prazo dividido por entregas elegíveis, com critérios de exclusão documentados.",output:"Catálogo de KPIs com regras de cálculo.",reference:"BPM CBOK / BPTrends · gestão de desempenho"},
+ "Design de dashboards":{concept:"Organização visual de medidas e alertas para apoiar decisões em níveis distintos.",application:"Exibir SLA por turno, tendência semanal, atrasos por causa e filtros de período.",output:"Painel com leitura e ação claras.",reference:"BPM CBOK · monitoramento; visualização de dados"},
+ "Análise de tendências":{concept:"Avaliação de padrões temporais e variação para distinguir sinal de ruído.",application:"Comparar SLA semanal por turno e sazonalidade, evitando concluir melhoria por um único dia.",output:"Série temporal com hipóteses e desvios.",reference:"BPM CBOK · monitoramento e controle"},
+ "Gestão visual":{concept:"Exposição simples do estado do processo, desvios e ações necessárias.",application:"Mostrar meta de 95%, resultado atual, fila crítica e responsável por cada ação corretiva.",output:"Quadro de gestão à vista com atualização definida.",reference:"Lean · prática complementar ao BPM"},
+ "Benefit tracking":{concept:"Acompanhamento de benefícios planejados, realizados e validados após mudanças.",application:"Comparar economia prevista de combustível com economia efetiva, descontando efeitos externos.",output:"Registro de benefícios, fontes e responsáveis.",reference:"BPM CBOK · desempenho e transformação"},
+ "Análise de variação":{concept:"Comparação entre referência e resultado com investigação das diferenças.",application:"Separar a diferença do SLA previsto e realizado por volume, turno, rota e incidentes.",output:"Análise de desvios com causas prováveis.",reference:"BPM CBOK · monitoramento e controle"},
+ "Rituais de performance":{concept:"Cadência de revisão de indicadores, problemas e decisões com responsáveis.",application:"Realizar reunião semanal de 20 minutos sobre SLA, bloqueios e ações com prazo.",output:"Ata de decisões, responsáveis e follow-up.",reference:"BPM CBOK / BPTrends · governança e desempenho"},
+ "PDCA":{concept:"Ciclo Planejar, Executar, Verificar e Agir para aprendizado e padronização.",application:"Planejar nova janela de despacho, testar em um turno, medir SLA e ajustar antes de expandir.",output:"Registro do ciclo, decisão e novo padrão.",reference:"Gestão da qualidade · complementar ao BPM"},
+ "Kaizen":{concept:"Melhoria incremental e contínua envolvendo quem executa o trabalho.",application:"Testar reorganização simples da triagem sugerida por operadores e medir efeito em tempo de fila.",output:"Experimento pequeno com resultado observado.",reference:"Lean · melhoria contínua"},
+ "Análise exploratória":{concept:"Exame inicial de distribuições, outliers e relações antes de modelar ou decidir.",application:"Analisar chegadas por hora e picos por cliente antes de propor previsão de demanda.",output:"Perfil dos dados, hipóteses e limites.",reference:"Análise de dados · apoio à otimização BPM"},
+ "Avaliação de casos de uso":{concept:"Comparação de opções tecnológicas ou não tecnológicas conforme valor, risco e prontidão.",application:"Comparar previsão por IA com regra de capacidade por horário e até a opção de não automatizar.",output:"Decisão fundamentada e alternativas rejeitadas.",reference:"BPM CBOK · melhoria; avaliação tecnológica complementar"},
+ "Governança de IA":{concept:"Controles de responsabilidade, dados, explicabilidade, monitoramento e supervisão humana.",application:"Exigir aprovação do supervisor para rotas sugeridas, logs, limites de atuação e procedimento de suspensão.",output:"Matriz de controles, evidências e responsáveis.",reference:"Governança de IA · complementar à governança BPM"},
+ "Modelo de replicabilidade":{concept:"Avaliação de condições necessárias para reproduzir um resultado em outro contexto.",application:"Comparar volume, sistemas, equipe e restrições de outra unidade com as condições do piloto.",output:"Checklist de prontidão e adaptações.",reference:"BPTrends / BPM CBOK · arquitetura e padronização"},
+ "Gestão da mudança":{concept:"Preparação de pessoas, comunicação, treinamento e reforço para adoção sustentável.",application:"Treinar supervisores, explicar novas regras e recolher feedback antes da expansão.",output:"Plano de adoção com responsáveis e indicadores.",reference:"BPM CBOK · transformação; gestão da mudança"},
+ "Plano de escala":{concept:"Expansão controlada com pré-requisitos, suporte, riscos e acompanhamento.",application:"Expandir o piloto somente a unidades com dados suficientes, treinamento concluído e SLA estável.",output:"Plano por ondas com critérios de entrada e saída.",reference:"BPM CBOK / BPTrends · transformação e governança"}
 };
 export function MethodologyExamples({stage,deliverable,index}:{stage:StageSlug;deliverable:Deliverable;index:number}){
  const [expanded,setExpanded]=useState(false);
@@ -83,8 +85,12 @@ export function MethodologyExamples({stage,deliverable,index}:{stage:StageSlug;d
     <p className="mt-3 text-xs text-slate-400"><strong>Limite da atribuição:</strong> {example.caveat}</p>
     <a href={example.source} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-medium text-teal-300 underline underline-offset-2 hover:text-teal-200">Consultar fonte original ↗</a>
    </div>
-   <div className="border-t border-white/10 pt-4"><strong className="text-slate-100">Exemplos das técnicas e metodologias</strong><div className="mt-3 space-y-3">{deliverable.techniques.map((technique,i)=><div key={technique+"-"+i} className="rounded-lg border border-white/10 p-3"><p className="font-medium text-teal-200">{technique}</p><p className="mt-1 text-slate-300">{techniqueExamples[technique]??"Exemplo ilustrativo a detalhar após validação da aplicação."}</p></div>)}</div></div>
-   <p className="border-t border-white/10 pt-3 text-xs text-slate-400">As técnicas abaixo são exemplos didáticos de aplicação ao produto EVOLVE, não uma lista comprovada de ferramentas utilizadas pela empresa citada. A Inteligência Metodológica seleciona apenas o necessário para cada objetivo.</p>
+   <div className="border-t border-white/10 pt-4">
+    <strong className="text-slate-100">Técnicas e metodologias — conceito e aplicação prática</strong>
+    <p className="mt-2 text-xs leading-relaxed text-slate-400">Orientações didáticas alinhadas às áreas de conhecimento do BPM CBOK (ABPMP) e à visão de processos da BPTrends. Técnicas de Lean, qualidade, métodos ágeis e outras disciplinas são identificadas como complementares, sem atribuir seu conteúdo literalmente a essas publicações.</p>
+    <div className="mt-3 space-y-3">{deliverable.techniques.map((technique,i)=>{const guide=techniqueExamples[technique];return guide?<TechniqueGuideCard key={technique+"-"+i} name={technique} guide={guide} stage={stage} product={deliverable.title}/>:<p key={technique+"-"+i} className="text-amber-200">Guia pendente: {technique}</p>;})}</div>
+   </div>
+   <p className="border-t border-white/10 pt-3 text-xs text-slate-400">Os exemplos práticos usam o cenário fictício NextDrop e não descrevem ferramentas comprovadamente utilizadas pela empresa real acima. O agente de Inteligência Metodológica deve avaliar objetivo, evidências e contexto, recomendar somente as técnicas necessárias e justificar inclusive a opção de não aplicar uma técnica formal.</p>
   </div>}
  </div>;
 }
