@@ -5,7 +5,7 @@ import {auth0} from "@/lib/auth0";
 import {createScopedPgTransactionRunner,type PgScopedPool} from "@/lib/assess-review-pg-runner";
 import {createF1AssessAuthorizationAdapters} from "@/lib/assess-review-f1-postgres";
 import {prepareIntegratedDecision} from "@/lib/integrated-agent-decision";
-import type {GoalKind,MethodRequest} from "@/lib/method-intelligence";
+import type {MethodRequest} from "@/lib/method-intelligence";
 import type {JourneyPhase} from "@/lib/agent-orchestration";
 const json=(status:number,payload:Record<string,unknown>)=>new Response(JSON.stringify(payload),{status,headers:{"content-type":"application/json","cache-control":"no-store"}});
 const valid=(x:unknown):x is string=>typeof x==="string"&&x.trim().length>0&&x.length<=256;
