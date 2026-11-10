@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+const source = readFileSync(new URL("../src/lib/agent-orchestration.ts", import.meta.url), "utf8");
+const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+const mod = { exports: {} };
+new Function("module", "exports", js)(mod, mod.exports);
+const { planGovernedWork } = mod.exports;
+const base = { objectiveId: "nextdrop", tenantId: "tenant-a", objective: "Improve delivery SLA", evidenceRefs: ["e-1"], approvedByHuman: false };
+test("ASSESS only provides diagnostic source", () => { const p=planGovernedWork({...base,phase:"assess"}); assert.deepEqual(p.operationalAgents,[]); assert.deepEqual(p.sources,["assess-diagnostic"]); });
+test("MONITOR only provides metrics source", () => { const p=planGovernedWork({...base,phase:"monitor"}); assert.deepEqual(p.operationalAgents,[]); assert.deepEqual(p.sources,["monitor-metrics"]); });
+test("EXECUTE has limited operational agents and human gate", () => { const p=planGovernedWork({...base,phase:"execute"}); assert.deepEqual(p.operationalAgents,["process-designer"]); assert.equal(p.requiresHumanApproval,true); assert.equal(p.status,"awaiting_human_review"); });
+test("OPTIMIZE has limited operational agents", () => { const p=planGovernedWork({...base,phase:"optimize"}); assert.deepEqual(p.operationalAgents,["performance-analyst","improvement-strategist"]); });
+test("invalid tenant fails closed", () => { const p=planGovernedWork({...base,tenantId:"",phase:"execute"}); assert.equal(p.status,"request_information"); assert.deepEqual(p.operationalAgents,[]); });
+test("unknown phase fails closed", () => { const p=planGovernedWork({...base,phase:"invalid"}); assert.equal(p.status,"request_information"); assert.deepEqual(p.operationalAgents,[]); });
+test("prior approval does not bypass review", () => { const p=planGovernedWork({...base,phase:"execute",approvedByHuman:true}); assert.equal(p.requiresHumanApproval,true); });
