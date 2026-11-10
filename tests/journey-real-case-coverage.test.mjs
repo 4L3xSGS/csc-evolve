@@ -15,5 +15,5 @@ for(const [stage,next,expected] of [["assess","execute",["Diagnóstico de maturi
   for(const product of expected)assert.ok(model.includes('title:"'+product+'"'),product+" not found in catalog");
  });
 }
-test("every deliverable renders the case component by its stage and index",()=>{assert.match(page,/stage\.deliverables\.map\(\(d,i\)=>/);assert.match(page,/<MethodologyExamples stage=\{stage\.slug\} deliverable=\{d\} index=\{i\}\}/);});
+test("every deliverable renders the case component by its stage and index",()=>{assert.match(page,/stage\.deliverables\.map\(\(d,i\)=>/);assert.match(page,/<MethodologyExamples stage=\{stage\.slug\} deliverable=\{d\} index=\{i\}\s*\/?>/);});
 test("real case UI displays outcome and original source with attribution warning",()=>{for(const field of ["example.company","example.context","example.relevance","example.outcome","example.source","example.caveat"])assert.ok(source.includes(field),field);assert.ok(source.includes("Resultado documentado"));assert.ok(source.includes("não uma lista comprovada"));});
