@@ -25,3 +25,25 @@
 - [ ] Evolução progressiva de autonomia com aprovação humana
 
 > Itens de v0.2/v0.3 são planejamento, não funcionalidades implementadas.
+
+
+## Arquitetura multiagente — decisão de referência (09/11/2026)
+
+**Regra de fronteira:** agentes de IA operacionais existem somente nas macrocapacidades EXECUTE e OPTIMIZE. ASSESS e MONITOR são capacidades de produto e fontes de contexto, diagnósticos, métricas e evidências; não possuem agentes operacionais próprios. O EVOLVE AI Orchestrator e a Inteligência Metodológica são serviços transversais de coordenação e decisão assistida. Governança, autorização F1, auditoria e revisão humana são controles transversais, não agentes autônomos.
+
+**Catálogo-alvo de papéis (proposta, não implementação homologada):**
+- Transversais: AI-00 EVOLVE AI Orchestrator; Inteligência Metodológica (seleção justificada e parcimoniosa de métodos, inclusive opção sem método formal).
+- EXECUTE: AI-01 Process Designer; AI-02 Automation Architect; AI-03 Implementation Planner; AI-04 Quality Reviewer.
+- OPTIMIZE: AI-05 Performance Analyst; AI-06 Benchmark Researcher; AI-07 Benchmark Analysts (comparação crítica de referências, sem presumir acesso a conteúdo proprietário); AI-08 Opportunity & Simulation Agent; AI-09 Improvement Strategist.
+- ASSESS: diagnóstico e evidências alimentam o Orchestrator; MONITOR: telemetria e indicadores alimentam o Orchestrator/OPTIMIZE. Não criar agentes operacionais nessas duas fases.
+
+**Auditoria do código existente:** `src/lib/agent-orchestration.ts` define `AgentId` com `diagnostic-evidence`, `performance-monitor`, `intervention-design`, `optimization-learning`, `method-intelligence` e `governance-audit`; `PHASE_AGENT` mapeia as quatro fases a papéis e `routeAgentWork` devolve propostas sujeitas a revisão humana. `src/lib/assess-agent-flow.ts` usa `diagnostic-evidence` como origem de handoff para `method-intelligence`. O roteador é determinístico e não invoca LLM nem executa ações. Os nomes `diagnostic-evidence` e `performance-monitor` conflitam semanticamente com a fronteira aprovada se interpretados como agentes operacionais; devem ser migrados para serviços/adaptadores não-agentes sem quebrar contratos existentes.
+
+**Backlog e gates (não concluídos):**
+- [ ] Fase A — inventariar todos os usos de `AgentId`, `PHASE_AGENT`, handoffs, endpoints e testes; definir matriz de compatibilidade e versionamento.
+- [ ] Fase B — separar `CapabilitySource` (ASSESS/MONITOR), `TransversalService` (Orchestrator/Inteligência Metodológica/governança) e `OperationalAgent` (EXECUTE/OPTIMIZE), com contratos tipados, fail-closed e sem acesso cruzado a tenants.
+- [ ] Fase C — migrar roteamento e handoffs sem perder rastreabilidade de evidências, autorização F1, CSRF, concorrência, auditoria e revisão humana; não transformar monitoramento em agente.
+- [ ] Fase D — testes unitários, integração PostgreSQL 16 e HTTP NextDrop, regressão de autorização e CI no HEAD; validar escolhas metodológicas incluindo não usar ferramenta formal.
+- [ ] Fase E — homologação funcional/visual, avaliação humana e aceite formal antes de qualquer merge/publicação.
+
+**Critério de aceite arquitetural:** nenhum agente operacional é criado/acionado em ASSESS ou MONITOR; Orchestrator justifica escolha de métodos/agentes; intervenções requerem revisão humana; toda decisão mantém evidência, tenant, ator, versão e auditoria; casos NextDrop são identificados como simulados. Este registro é decisão de arquitetura e planejamento, não evidência de implantação.
