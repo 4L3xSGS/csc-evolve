@@ -72,12 +72,12 @@ jobs:
           BEGIN;
           INSERT INTO diagnostic.evidence (tenant,content) VALUES ('tenant-a','rollback');
           ROLLBACK;
-          DO $
+          DO $$
           DECLARE visible_count integer;
           BEGIN
             SELECT count(*) INTO visible_count FROM diagnostic.evidence;
             IF visible_count <> 1 THEN RAISE EXCEPTION 'Rollback failed: %',visible_count; END IF;
-          END $;
+          END $$;
           SQL
       - name: Node.js TypeScript and lint baseline
         shell: bash
