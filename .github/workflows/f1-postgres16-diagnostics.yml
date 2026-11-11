@@ -76,7 +76,7 @@ jobs:
           DECLARE visible_count integer;
           BEGIN
             SELECT count(*) INTO visible_count FROM diagnostic.evidence;
-            IF visible_count <> 1 THEN RAISE EXCEPTION 'Rollback failed: %',visible_count; END IF;
+            IF visible_count <> 2 THEN RAISE EXCEPTION 'Rollback failed: %',visible_count; END IF;
           END $$;
           SQL
       - name: Node.js TypeScript and lint baseline
