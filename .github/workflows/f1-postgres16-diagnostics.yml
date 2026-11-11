@@ -55,7 +55,10 @@ jobs:
           GRANT USAGE ON SCHEMA diagnostic TO evolve_runtime;
           GRANT SELECT, INSERT ON diagnostic.evidence TO evolve_runtime;
           GRANT USAGE, SELECT ON SEQUENCE diagnostic.evidence_id_seq TO evolve_runtime;
-          INSERT INTO diagnostic.evidence (tenant,content) VALUES ('tenant-a','a'),('tenant-b','b');
+          SELECT set_config('app.tenant_id','tenant-a',false);
+          INSERT INTO diagnostic.evidence (tenant,content) VALUES ('tenant-a','a');
+          SELECT set_config('app.tenant_id','tenant-b',false);
+          INSERT INTO diagnostic.evidence (tenant,content) VALUES ('tenant-b','b');
           SET ROLE evolve_runtime;
           SELECT set_config('app.tenant_id','tenant-a',false);
           DO $$
@@ -65,10 +68,16 @@ jobs:
             IF visible_count <> 1 THEN RAISE EXCEPTION 'RLS isolation failed: %',visible_count; END IF;
           END $$;
           RESET ROLE;
+          SELECT set_config('app.tenant_id','tenant-a',false);
           BEGIN;
           INSERT INTO diagnostic.evidence (tenant,content) VALUES ('tenant-a','rollback');
           ROLLBACK;
-          SELECT CASE WHEN count(*)=2 THEN 'rollback-ok' ELSE 'rollback-failed' END FROM diagnostic.evidence;
+          DO $
+          DECLARE visible_count integer;
+          BEGIN
+            SELECT count(*) INTO visible_count FROM diagnostic.evidence;
+            IF visible_count <> 1 THEN RAISE EXCEPTION 'Rollback failed: %',visible_count; END IF;
+          END $;
           SQL
       - name: Node.js TypeScript and lint baseline
         shell: bash
