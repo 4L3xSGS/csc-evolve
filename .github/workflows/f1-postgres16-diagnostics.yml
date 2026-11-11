@@ -88,6 +88,28 @@ jobs:
           npm install --no-audit --no-fund 2>&1 | tee f1-diagnostics/install.log
           npm run typecheck 2>&1 | tee f1-diagnostics/typecheck.log
           npm run lint 2>&1 | tee f1-diagnostics/lint.log
+      - name: F1 canonical migration and authorization SQL integration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          {
+            psql -X -v ON_ERROR_STOP=1 -f docs/assess/assess-review-decision-migration.sql
+            psql -X -v ON_ERROR_STOP=1 -f tests/sql/assess-review-postgres.integration.sql
+            bash tests/sql/assess-review-concurrency.sh
+            psql -X -v ON_ERROR_STOP=1 -f tests/sql/assess-review-replay.integration.sql
+            psql -X -v ON_ERROR_STOP=1 -c "ALTER ROLE evolve_review_runtime WITH PASSWORD 'ci-runtime-only'"
+            psql -X -v ON_ERROR_STOP=1 -f docs/assess/assess-review-f1-authorization-migration.sql
+            psql -X -v ON_ERROR_STOP=1 -f tests/sql/assess-review-f1-fixtures.sql
+          } 2>&1 | tee f1-diagnostics/f1-canonical-sql.log
+      - name: F1 real PostgreSQL TypeScript adapters
+        shell: bash
+        env:
+          PG_ADMIN_URL: postgresql://evolve:evolve_ci_only@localhost:5432/evolve_diagnostic
+          PG_RUNTIME_URL: postgresql://evolve_review_runtime:ci-runtime-only@localhost:5432/evolve_diagnostic
+        run: |
+          set -Eeuo pipefail
+          node --test tests/integration/assess-review-adapter.pg.test.mjs 2>&1 | tee f1-diagnostics/f1-adapter.log
+          node --test tests/integration/assess-review-f1.pg.test.mjs 2>&1 | tee f1-diagnostics/f1-authorization.log
       - name: Upload diagnostic evidence
         if: always()
         uses: actions/upload-artifact@v4
