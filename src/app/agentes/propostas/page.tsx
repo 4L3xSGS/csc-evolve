@@ -13,7 +13,7 @@ export default function A3ProposalsPage() {
         <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Propostas de orquestração</h1>
         <p className="mt-4 max-w-2xl text-slate-300">Registre e revise propostas ligadas a um objetivo e suas evidências. Aprovar uma proposta não dispara agentes nem autoriza execução.</p>
         {enabled ? (
-          <A3ProposalWorkspace />
+          <A3ProposalWorkspace designerEnabled={process.env.EVOLVE_PROCESS_DESIGNER_PILOT_ENABLED === "true"} />
         ) : (
           <p className="mt-8 rounded-2xl border border-amber-400/30 bg-slate-900 p-5 text-amber-100">
             A revisão de propostas está desativada neste ambiente. Nenhum dado foi enviado.

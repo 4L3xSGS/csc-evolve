@@ -1,4 +1,4 @@
-/** Authenticated proposals and human decisions. This route never executes agents. */
+/** Authenticated proposals and human decisions. The local synthetic model emits draft text only; no operational actions. */
 import "server-only";
 import { Pool } from "pg";
 import { auth0 } from "@/lib/auth0";
@@ -8,6 +8,7 @@ import { prepareIntegratedDecision } from "@/lib/integrated-agent-decision";
 import { prepareSupervisedOrchestration } from "@/lib/supervised-orchestration";
 import { explainMethodDecision } from "@/lib/method-decision-explanation";
 import { A3DomainError, createA3ProposalStore, isA3ProposalId, parseA3Review } from "@/lib/evolve-a3-postgres";
+import { DesignerBusyError, generateNextDropProposal, NEXTDROP_OBJECTIVE_ID, NEXTDROP_PLAN } from "@/lib/nextdrop-process-designer";
 import type { MethodRequest } from "@/lib/method-intelligence";
 import type { JourneyPhase } from "@/lib/agent-orchestration";
 
@@ -81,29 +82,41 @@ async function handle(request: Request, operation: "create" | "get" | "review"):
       const review = body && parseA3Review(body);
       return review ? json(200,await store.review(principal,review)) : json(400,{error:"Invalid review"});
     }
-    if (!body || !valid(body.objective) || typeof body.phase !== "string" ||
-        !["assess","execute","monitor","optimize"].includes(body.phase) ||
-        !Array.isArray(body.evidenceRefs) || body.evidenceRefs.length < 1 ||
-        body.evidenceRefs.length > 50 || !body.evidenceRefs.every(valid) ||
-        new Set(body.evidenceRefs).size !== body.evidenceRefs.length || !isRecord(body.method))
+    const pilot = body?.pilot === "nextdrop-process-designer";
+    if (body && Object.hasOwn(body,"pilot") &&
+        (!pilot || Object.keys(body).length !== 1 || objectiveId !== NEXTDROP_OBJECTIVE_ID))
+      return json(400,{error:"Invalid NextDrop pilot request"});
+    if (pilot && process.env.EVOLVE_PROCESS_DESIGNER_PILOT_ENABLED !== "true")
+      return json(503,{error:"NextDrop pilot disabled"});
+    const draft = pilot ? NEXTDROP_PLAN : body;
+    if (!draft || !valid(draft.objective) || typeof draft.phase !== "string" ||
+        !["assess","execute","monitor","optimize"].includes(draft.phase) ||
+        !Array.isArray(draft.evidenceRefs) || draft.evidenceRefs.length < 1 ||
+        draft.evidenceRefs.length > 50 || !draft.evidenceRefs.every(valid) ||
+        new Set(draft.evidenceRefs).size !== draft.evidenceRefs.length || !isRecord(draft.method))
       return json(400,{error:"Invalid decision request"});
-    if (!["causal","prioritize","risk","model","improve","simple-action"].includes(body.method.goal as string))
+    if (!["causal","prioritize","risk","model","improve","simple-action"].includes(draft.method.goal as string))
       return json(400,{error:"Invalid method goal"});
     if (!await f1.objectives.objectiveBelongsToTenantAndReviewer(membership.tenantId,objectiveId,membership.reviewerId))
       return json(403,{error:"Objective forbidden"});
-    if (!await f1.evidence.evidenceBelongsToObjective(membership.tenantId,objectiveId,body.evidenceRefs))
+    if (!await f1.evidence.evidenceBelongsToObjective(membership.tenantId,objectiveId,draft.evidenceRefs))
       return json(403,{error:"Evidence forbidden"});
     const input = { objectiveId, tenantId:membership.tenantId, authenticatedTenantId:membership.tenantId,
-      objective:body.objective, phase:body.phase as JourneyPhase, evidenceRefs:body.evidenceRefs,
-      evidence:body.evidenceRefs.map(ref=>({ref,verified:true})), approvedByHuman:false,
-      method:body.method as Omit<MethodRequest,"objective"> };
+      objective:draft.objective, phase:draft.phase as JourneyPhase, evidenceRefs:draft.evidenceRefs,
+      evidence:draft.evidenceRefs.map(ref=>({ref,verified:true})), approvedByHuman:false,
+      method:draft.method as Omit<MethodRequest,"objective"> };
     const decision = prepareIntegratedDecision(input);
     if (decision.status === "blocked") return json(400,{error:"Decision blocked",issues:decision.issues});
     if (decision.status === "needs_evidence") return json(422,{error:"Additional information required",issues:decision.issues});
     const { governance } = prepareSupervisedOrchestration(input);
     const explanation = explainMethodDecision({...input.method,objective:input.objective});
-    return json(200,await store.create(principal,decision,{governance,explanation}));
+    if (pilot && (decision.selectedAgents.length !== 1 || decision.selectedAgents[0] !== "process-designer"))
+      return json(422,{error:"Process Designer not selected"});
+    const design = pilot ? await generateNextDropProposal(
+      process.env.EVOLVE_PROCESS_DESIGNER_LOCAL_PORT,process.env.EVOLVE_PROCESS_DESIGNER_MODEL) : undefined;
+    return json(200,await store.create(principal,decision,{governance,explanation,...(design ? {design} : {})}));
   } catch (error) {
+    if (error instanceof DesignerBusyError) return json(429,{error:"Pilot already generating a proposal"});
     if (error instanceof A3DomainError) return json(error.status,{error:error.message});
     return json(503,{error:"Decision service unavailable"});
   } finally { await pool.end(); }

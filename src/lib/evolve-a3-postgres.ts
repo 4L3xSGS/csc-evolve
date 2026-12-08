@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { PgTransactionClient, PgTransactionRunner } from "./assess-review-postgres";
 import type { F1EvolvePrincipal } from "./evolve-f3-f4-postgres";
+import type { DesignerProposal } from "./nextdrop-process-designer";
 import type { IntegratedDecision } from "./integrated-agent-decision";
 import type { explainMethodDecision } from "./method-decision-explanation";
 import type { SupervisedOrchestrationProposal } from "./supervised-orchestration";
@@ -8,6 +9,7 @@ import type { SupervisedOrchestrationProposal } from "./supervised-orchestration
 const reviewStatuses = { approve: "approved", reject: "rejected", request_evidence: "needs_evidence" } as const;
 export type A3Review = { proposalId: string; decision: keyof typeof reviewStatuses; expectedVersion: number; rationale: string };
 type ProposalMeta = {
+  design?: DesignerProposal;
   explanation: ReturnType<typeof explainMethodDecision>;
   governance: SupervisedOrchestrationProposal["governance"];
 };
@@ -97,7 +99,8 @@ export function createA3ProposalStore(runner: PgTransactionRunner) {
         const state = publicState(result.rows[0]);
         await audit(client,p,id,"agents.decision.proposed",{ phase:decision.plan.phase,
           methods:decision.methods?.selectedMethods,agents:decision.selectedAgents,evidenceRefs:decision.evidenceRefs,
-          rationale:decision.rationale,rejectedAlternatives:decision.rejectedAlternatives,...state });
+          rationale:decision.rationale,rejectedAlternatives:decision.rejectedAlternatives,
+          ...(meta.design ? { design:{agent:meta.design.agent,model:meta.design.model,caseLabel:meta.design.caseLabel} } : {}),...state });
         return { ...persisted, ...state };
       });
     },

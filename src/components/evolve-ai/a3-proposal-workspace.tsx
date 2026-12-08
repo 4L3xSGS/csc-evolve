@@ -1,10 +1,11 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import type { DesignerProposal } from "@/lib/nextdrop-process-designer";
 
 type State = "awaiting_human_review" | "approved" | "rejected" | "needs_evidence";
 type Proposal = { proposalId: string; status: State; version: number; executionAuthorized: false;
-  rationale?: string; evidenceRefs?: string[]; selectedAgents?: string[];
+  design?: DesignerProposal; rationale?: string; evidenceRefs?: string[]; selectedAgents?: string[];
   methods?: {selectedMethods?: string[]}; rejectedAlternatives?: {id:string; reason:string}[];
 };
 const labels: Record<State,string> = {
@@ -17,15 +18,16 @@ const errors: Record<number,string> = {
   403:"A sessão não tem acesso a esse objetivo ou às evidências informadas.",
   404:"Proposta não encontrada neste objetivo.",
   409:"A proposta já mudou. Consulte o identificador novamente antes de revisar.",
+  429:"O modelo local já está gerando uma proposta. Aguarde para tentar novamente.",
   413:"A solicitação excedeu o tamanho permitido.",
   422:"O método precisa de mais informações. Inclua evidências ou escolha um método compatível com os dados.",
-  503:"O serviço de propostas não está disponível neste ambiente."
+  503:"O serviço ou o modelo local está indisponível. Nenhuma resposta simulada foi salva."
 };
 const input = "mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-white focus:border-teal-400";
 const button = "rounded-lg bg-teal-300 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50";
 const card = "rounded-2xl border border-slate-700 bg-slate-900 p-5";
 
-export function A3ProposalWorkspace() {
+export function A3ProposalWorkspace({designerEnabled = false}: {designerEnabled?:boolean}) {
   const [objectiveId,setObjectiveId] = useState("");
   const [lookupId,setLookupId] = useState("");
   const [selected,setSelected] = useState<{objectiveId:string; proposal:Proposal} | null>(null);
@@ -78,6 +80,17 @@ export function A3ProposalWorkspace() {
   }
 
   return <div className="mt-8 space-y-5">
+    {designerEnabled && <section className="rounded-2xl border border-teal-600/70 bg-slate-900 p-5">
+      <p className="text-sm font-semibold text-teal-300">Execute · piloto com modelo local</p>
+      <h2 className="mt-2 text-xl font-bold">Process Designer · NextDrop</h2>
+      <p className="mt-2 max-w-2xl text-slate-300">Gere um desenho de processo com base em três evidências fictícias do caso. A proposta cita as fontes por etapa e só segue para revisão humana.</p>
+      <button type="button" className={`mt-4 ${button}`} disabled={busy} onClick={()=>{
+        const id="nextdrop-process-designer-demo";
+        setObjectiveId(id);setSelected(null);
+        void send("POST",id,{pilot:"nextdrop-process-designer"});
+      }}>Gerar proposta NextDrop</button>
+    </section>}
+
     <section className={card}>
       <label className="block font-semibold" htmlFor="a3-objective-id">Identificador do objetivo</label>
       <input id="a3-objective-id" className={input} maxLength={256} value={objectiveId} onChange={e=>{setObjectiveId(e.target.value);setSelected(null);setFeedback("");}} disabled={busy}/>
@@ -119,6 +132,24 @@ export function A3ProposalWorkspace() {
         <div><dt className="font-semibold">Agentes propostos</dt><dd>{selected.proposal.selectedAgents?.join(", ") || "Nenhum agente operacional nesta etapa."}</dd></div>
         <div><dt className="font-semibold">Evidências</dt><dd className="break-words">{selected.proposal.evidenceRefs?.join(", ")}</dd></div>
       </dl>
+      {selected.proposal.design && <section className="mt-5 rounded-xl border border-teal-700 bg-slate-950 p-4">
+        <p className="text-sm text-teal-300">Process Designer · {selected.proposal.design.caseLabel}</p>
+        <h3 className="mt-2 break-words text-lg font-bold">{selected.proposal.design.title}</h3>
+        <p className="text-xs text-slate-400">Modelo local: {selected.proposal.design.model}</p>
+        <ol className="mt-4 list-decimal space-y-4 ps-5">
+          {selected.proposal.design.steps.map((step,i)=><li key={i} className="break-words">
+            <p className="font-semibold">{step.action}</p>
+            <p className="mt-1 text-sm">Como verificar: {step.check}</p>
+            <details className="mt-2 text-sm text-slate-300">
+              <summary>Ver fontes desta etapa</summary>
+              <ul className="mt-2 list-disc space-y-2 ps-5">{step.sources.map(source=><li key={source.ref}>
+                <span className="font-semibold">{source.title}:</span> {source.excerpt}
+              </li>)}</ul>
+            </details>
+          </li>)}
+        </ol>
+        <p className="mt-4 break-words text-sm text-amber-100"><strong>Limitação a validar:</strong> {selected.proposal.design.limitation}</p>
+      </section>}
       {Boolean(selected.proposal.rejectedAlternatives?.length) && <details className="mt-4 text-sm">
         <summary>Alternativas não escolhidas</summary>
         <ul className="mt-2 list-disc space-y-1 ps-5">{selected.proposal.rejectedAlternatives?.map(item=><li key={item.id}>{item.id}: {item.reason}</li>)}</ul>
