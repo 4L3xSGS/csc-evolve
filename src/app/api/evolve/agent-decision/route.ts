@@ -1,70 +1,114 @@
-/** Authenticated and audited decision proposal, never an execution endpoint. */
+/** Authenticated proposals and human decisions. This route never executes agents. */
 import "server-only";
-import {Pool} from "pg";
-import {auth0} from "@/lib/auth0";
-import {createScopedPgTransactionRunner,type PgScopedPool} from "@/lib/assess-review-pg-runner";
-import {createF1AssessAuthorizationAdapters} from "@/lib/assess-review-f1-postgres";
-import {prepareIntegratedDecision} from "@/lib/integrated-agent-decision";
-import type {MethodRequest} from "@/lib/method-intelligence";
-import type {JourneyPhase} from "@/lib/agent-orchestration";
-const json=(status:number,payload:Record<string,unknown>)=>new Response(JSON.stringify(payload),{status,headers:{"content-type":"application/json","cache-control":"no-store"}});
-const valid=(x:unknown):x is string=>typeof x==="string"&&x.trim().length>0&&x.length<=256;
-export async function POST(request:Request):Promise<Response>{
- if(process.env.EVOLVE_AGENT_DECISION_HTTP_ENABLED!=="true")return json(503,{error:"Agent decision disabled"});
- const origin=process.env.ASSESS_REVIEW_ALLOWED_ORIGIN, url=process.env.ASSESS_REVIEW_DATABASE_URL;
- if(!origin?.startsWith("https://")||!url)return json(503,{error:"Service unavailable"});
- if(request.headers.get("origin")!==origin||request.headers.get("sec-fetch-site")==="cross-site")return json(403,{error:"Origin denied"});
- if(!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))return json(415,{error:"JSON required"});
- const len=Number(request.headers.get("content-length")??0);
- if(!Number.isFinite(len)||len>16384)return json(413,{error:"Payload too large"});
- const objectiveId=new URL(request.url).searchParams.get("objectiveId");
- if(!valid(objectiveId))return json(400,{error:"Objective required"});
- let body:unknown;
- try{const raw=await request.text();if(raw.length>16384)return json(413,{error:"Payload too large"});body=JSON.parse(raw);}
- catch{return json(400,{error:"Invalid JSON"});}
- if(!body||typeof body!=="object"||Array.isArray(body))return json(400,{error:"Invalid payload"});
- const p=body as Record<string,unknown>;
- if(["tenantId","actorId","auth0Subject","reviewerId","approvedByHuman","authenticatedTenantId","evidence"].some(k=>Object.hasOwn(p,k)))return json(403,{error:"Identity and evidence authority fields forbidden"});
- if(!valid(p.objective)||!["assess","execute","monitor","optimize"].includes(p.phase as string)||
-    !Array.isArray(p.evidenceRefs)||p.evidenceRefs.length<1||p.evidenceRefs.length>50||
-    !p.evidenceRefs.every(valid)||new Set(p.evidenceRefs).size!==p.evidenceRefs.length||
-    !p.method||typeof p.method!=="object"||Array.isArray(p.method))return json(400,{error:"Invalid decision request"});
- const method=p.method as Record<string,unknown>;
- if(!["causal","prioritize","risk","model","improve","simple-action"].includes(method.goal as string))
-  return json(400,{error:"Invalid method goal"});
- const pool=new Pool({connectionString:url,max:5,connectionTimeoutMillis:3000});
- try{
-  const subject=(await auth0.getSession())?.user?.sub;
-  if(!valid(subject))return json(401,{error:"Unauthorized"});
-  const runner=createScopedPgTransactionRunner(pool as unknown as PgScopedPool);
-  const f1=createF1AssessAuthorizationAdapters(runner);
-  const membership=await f1.membership.resolveReviewMembership(subject);
-  if(!membership||!membership.permissions.includes("assess:review"))return json(403,{error:"Forbidden"});
-  if(!await f1.objectives.objectiveBelongsToTenantAndReviewer(membership.tenantId,objectiveId,membership.reviewerId))
-   return json(403,{error:"Objective forbidden"});
-  if(!await f1.evidence.evidenceBelongsToObjective(membership.tenantId,objectiveId,p.evidenceRefs as string[]))
-   return json(403,{error:"Evidence forbidden"});
-  const decision=prepareIntegratedDecision({
-   objectiveId,tenantId:membership.tenantId,authenticatedTenantId:membership.tenantId,
-   objective:p.objective as string,phase:p.phase as JourneyPhase,evidenceRefs:p.evidenceRefs as string[],
-   evidence:(p.evidenceRefs as string[]).map(ref=>({ref,verified:true})),
-   approvedByHuman:false,method:method as Omit<MethodRequest,"objective">
-  });
-  if(decision.status==="blocked")return json(400,{error:"Decision blocked",issues:decision.issues});
-  if(decision.status==="needs_evidence")return json(422,{error:"Additional information required",issues:decision.issues});
-  // Audit the proposal in a tenant/actor-scoped transaction. This does not approve it.
-  await runner.transaction(membership.tenantId,membership.reviewerId,async client=>{
-   await client.query("SELECT set_config('app.objective_id',$1,true)",[objectiveId]);
-   await client.query(`INSERT INTO evolve_audit(tenant_id,objective_id,entity_id,actor_id,event_type,payload)
-    VALUES($1,$2,$3,$4,'agents.decision.proposed',$5::jsonb)`,[
-     membership.tenantId,objectiveId,objectiveId,membership.reviewerId,
-     JSON.stringify({phase:decision.plan?.phase,methods:decision.methods?.selectedMethods,
-       agents:decision.selectedAgents,evidenceRefs:decision.evidenceRefs,
-       rationale:decision.rationale,rejectedAlternatives:decision.rejectedAlternatives,
-       status:decision.status,executionAuthorized:false})
-   ]);
-  });
-  return json(200,{...decision,tenantId:undefined});
- }catch{return json(503,{error:"Decision service unavailable"});}
- finally{await pool.end();}
+import { Pool } from "pg";
+import { auth0 } from "@/lib/auth0";
+import { createScopedPgTransactionRunner, type PgScopedPool } from "@/lib/assess-review-pg-runner";
+import { createF1AssessAuthorizationAdapters } from "@/lib/assess-review-f1-postgres";
+import { prepareIntegratedDecision } from "@/lib/integrated-agent-decision";
+import { prepareSupervisedOrchestration } from "@/lib/supervised-orchestration";
+import { explainMethodDecision } from "@/lib/method-decision-explanation";
+import { A3DomainError, createA3ProposalStore, isA3ProposalId, parseA3Review } from "@/lib/evolve-a3-postgres";
+import type { MethodRequest } from "@/lib/method-intelligence";
+import type { JourneyPhase } from "@/lib/agent-orchestration";
+
+export const runtime = "nodejs";
+const json = (status: number, payload: Record<string, unknown>) =>
+  Response.json(payload,{ status, headers: { "cache-control": "no-store" } });
+const valid = (x: unknown): x is string => typeof x === "string" && x.trim().length > 0 && x.length <= 256;
+const isRecord = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+const limit = 16384;
+const forbidden = ["tenantId","actorId","auth0Subject","reviewerId","approvedByHuman","authenticatedTenantId","evidence","executionAuthorized"];
+
+async function readJson(request: Request) {
+  const length = request.headers.get("content-length");
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > limit)) return json(413,{error:"Payload too large"});
+  const reader = request.body?.getReader();
+  if (!reader) return json(400,{error:"Invalid JSON"});
+  try {
+    const decoder = new TextDecoder("utf-8",{fatal:true});
+    let size = 0;
+    let raw = "";
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      size += part.value.byteLength;
+      if (size > limit) {
+        void reader.cancel().catch(() => undefined);
+        return json(413,{error:"Payload too large"});
+      }
+      raw += decoder.decode(part.value,{stream:true});
+    }
+    const body: unknown = JSON.parse(raw + decoder.decode());
+    return isRecord(body) ? body : json(400,{error:"Invalid payload"});
+  } catch { return json(400,{error:"Invalid JSON"}); }
+  finally { reader.releaseLock(); }
 }
+
+async function handle(request: Request, operation: "create" | "get" | "review"): Promise<Response> {
+  if (process.env.EVOLVE_AGENT_DECISION_HTTP_ENABLED !== "true")
+    return json(503,{error:"Agent decision disabled"});
+  const origin = process.env.ASSESS_REVIEW_ALLOWED_ORIGIN;
+  const databaseUrl = process.env.ASSESS_REVIEW_DATABASE_URL;
+  if (!origin?.startsWith("https://") || !databaseUrl) return json(503,{error:"Service unavailable"});
+  const suppliedOrigin = request.headers.get("origin");
+  if (request.headers.get("sec-fetch-site") === "cross-site" ||
+      (operation !== "get" && suppliedOrigin !== origin) ||
+      (suppliedOrigin && suppliedOrigin !== origin)) return json(403,{error:"Origin denied"});
+  if (operation !== "get" && request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json")
+    return json(415,{error:"JSON required"});
+  const params = new URL(request.url).searchParams;
+  const objectiveId = params.get("objectiveId");
+  if (!valid(objectiveId)) return json(400,{error:"Objective required"});
+  const proposalId = params.get("proposalId");
+  if (operation === "get" && !isA3ProposalId(proposalId)) return json(400,{error:"Proposal required"});
+
+  const body = operation === "get" ? null : await readJson(request);
+  if (body instanceof Response) return body;
+  if (body && forbidden.some(key => Object.hasOwn(body,key))) return json(403,{error:"Identity and evidence authority fields forbidden"});
+  const pool = new Pool({connectionString:databaseUrl,max:5,connectionTimeoutMillis:3000});
+  try {
+    const subject = (await auth0.getSession())?.user?.sub;
+    if (!valid(subject)) return json(401,{error:"Unauthorized"});
+    const runner = createScopedPgTransactionRunner(pool as unknown as PgScopedPool);
+    const f1 = createF1AssessAuthorizationAdapters(runner);
+    const membership = await f1.membership.resolveReviewMembership(subject);
+    if (!membership?.permissions.includes("assess:review")) return json(403,{error:"Forbidden"});
+    const principal = {auth0Subject:subject,tenantId:membership.tenantId,objectiveId,actorId:membership.reviewerId};
+    const store = createA3ProposalStore(runner);
+
+    if (operation === "get") return json(200,await store.get(principal,proposalId!));
+    if (operation === "review") {
+      const review = body && parseA3Review(body);
+      return review ? json(200,await store.review(principal,review)) : json(400,{error:"Invalid review"});
+    }
+    if (!body || !valid(body.objective) || typeof body.phase !== "string" ||
+        !["assess","execute","monitor","optimize"].includes(body.phase) ||
+        !Array.isArray(body.evidenceRefs) || body.evidenceRefs.length < 1 ||
+        body.evidenceRefs.length > 50 || !body.evidenceRefs.every(valid) ||
+        new Set(body.evidenceRefs).size !== body.evidenceRefs.length || !isRecord(body.method))
+      return json(400,{error:"Invalid decision request"});
+    if (!["causal","prioritize","risk","model","improve","simple-action"].includes(body.method.goal as string))
+      return json(400,{error:"Invalid method goal"});
+    if (!await f1.objectives.objectiveBelongsToTenantAndReviewer(membership.tenantId,objectiveId,membership.reviewerId))
+      return json(403,{error:"Objective forbidden"});
+    if (!await f1.evidence.evidenceBelongsToObjective(membership.tenantId,objectiveId,body.evidenceRefs))
+      return json(403,{error:"Evidence forbidden"});
+    const input = { objectiveId, tenantId:membership.tenantId, authenticatedTenantId:membership.tenantId,
+      objective:body.objective, phase:body.phase as JourneyPhase, evidenceRefs:body.evidenceRefs,
+      evidence:body.evidenceRefs.map(ref=>({ref,verified:true})), approvedByHuman:false,
+      method:body.method as Omit<MethodRequest,"objective"> };
+    const decision = prepareIntegratedDecision(input);
+    if (decision.status === "blocked") return json(400,{error:"Decision blocked",issues:decision.issues});
+    if (decision.status === "needs_evidence") return json(422,{error:"Additional information required",issues:decision.issues});
+    const { governance } = prepareSupervisedOrchestration(input);
+    const explanation = explainMethodDecision({...input.method,objective:input.objective});
+    return json(200,await store.create(principal,decision,{governance,explanation}));
+  } catch (error) {
+    if (error instanceof A3DomainError) return json(error.status,{error:error.message});
+    return json(503,{error:"Decision service unavailable"});
+  } finally { await pool.end(); }
+}
+
+export const POST = (request: Request) => handle(request,"create");
+export const GET = (request: Request) => handle(request,"get");
+export const PATCH = (request: Request) => handle(request,"review");

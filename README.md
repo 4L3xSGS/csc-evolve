@@ -6,7 +6,7 @@ Portal conceitual para transformação contínua de processos, operações e ger
 
 O EVOLVE articula quatro etapas: **Assess → Execute → Monitor → Optimize**. A metodologia EVOLVE está representada por **Evaluate, Value, Orchestrate, Learn, Validate e Expand**. A jornada de maturidade progride por **Automatizado → Inteligente → Autônomo**.
 
-> Estado atual: **v0.5 (interface demonstrativa interativa)**. Os módulos de processos e iniciativas permitem inclusão, edição, exclusão e filtros apenas na memória do navegador. O dashboard ainda usa dados de exemplo independentes. Não há persistência, autenticação, integração Pipefy ou IA operacional.
+> Esta entrega mantém a demonstração disponível e adiciona a revisão humana de propostas A3 em ambiente isolado. O acesso operacional continua desativado por padrão. Veja [a entrega A3 e o roteiro de homologação](docs/architecture/EVOLVE_A3_ENTREGA.md) antes de configurar Auth0 ou PostgreSQL.
 
 ## Stack
 
@@ -54,7 +54,7 @@ npm run build
 
 ## Evolução prevista
 
-Consultar [roadmap](docs/ROADMAP.md). Integrações com Pipefy, autenticação, dados reais e inteligência operacional permanecem planejadas, não implementadas.
+Consultar [roadmap](docs/ROADMAP.md). A integração produtiva com Pipefy, o uso de dados reais, a ativação de agentes e o aceite operacional permanecem fora desta entrega.
 
 ## Governança e identidade
 
