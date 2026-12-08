@@ -9,6 +9,7 @@ import { prepareSupervisedOrchestration } from "@/lib/supervised-orchestration";
 import { explainMethodDecision } from "@/lib/method-decision-explanation";
 import { A3DomainError, createA3ProposalStore, isA3ProposalId, parseA3Review } from "@/lib/evolve-a3-postgres";
 import { DesignerBusyError, generateNextDropProposal, NEXTDROP_OBJECTIVE_ID, NEXTDROP_PLAN } from "@/lib/nextdrop-process-designer";
+import { reviewNextDropDesign } from "@/lib/nextdrop-quality-reviewer";
 import type { MethodRequest } from "@/lib/method-intelligence";
 import type { JourneyPhase } from "@/lib/agent-orchestration";
 
@@ -77,7 +78,19 @@ async function handle(request: Request, operation: "create" | "get" | "review"):
     const principal = {auth0Subject:subject,tenantId:membership.tenantId,objectiveId,actorId:membership.reviewerId};
     const store = createA3ProposalStore(runner);
 
-    if (operation === "get") return json(200,await store.get(principal,proposalId!));
+    const qualityEnabled=process.env.EVOLVE_QUALITY_REVIEWER_PILOT_ENABLED === "true";
+    if (operation === "get") return json(200,await store.get(principal,proposalId!,qualityEnabled));
+    if (operation==="create" && body?.pilot==="nextdrop-quality-reviewer") {
+      if (objectiveId!==NEXTDROP_OBJECTIVE_ID || Object.keys(body).length!==3 ||
+          !isA3ProposalId(body.proposalId) || typeof body.expectedVersion!=="number" ||
+          !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion<1)
+        return json(400,{error:"Invalid NextDrop quality review request"});
+      if (!qualityEnabled) return json(503,{error:"Quality Reviewer pilot disabled"});
+      const design=await store.getQualityInput(principal,body.proposalId,body.expectedVersion);
+      const report=await reviewNextDropDesign(design,body.expectedVersion,process.env.EVOLVE_PROCESS_DESIGNER_LOCAL_PORT,
+        process.env.EVOLVE_PROCESS_DESIGNER_MODEL);
+      return json(200,await store.saveQuality(principal,body.proposalId,report));
+    }
     if (operation === "review") {
       const review = body && parseA3Review(body);
       return review ? json(200,await store.review(principal,review)) : json(400,{error:"Invalid review"});

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { PgTransactionClient, PgTransactionRunner } from "./assess-review-postgres";
 import type { F1EvolvePrincipal } from "./evolve-f3-f4-postgres";
-import type { DesignerProposal } from "./nextdrop-process-designer";
+import { NEXTDROP_OBJECTIVE_ID, type DesignerProposal } from "./nextdrop-process-designer";
+import type { QualityReport } from "./nextdrop-quality-reviewer";
 import type { IntegratedDecision } from "./integrated-agent-decision";
 import type { explainMethodDecision } from "./method-decision-explanation";
 import type { SupervisedOrchestrationProposal } from "./supervised-orchestration";
@@ -66,10 +67,10 @@ export function createA3ProposalStore(runner: PgTransactionRunner) {
     if (!refs.length || result.rows[0]?.matches !== refs.length) throw new A3DomainError(403, "Evidence forbidden");
   }
 
-  async function load(client: PgTransactionClient, p: F1EvolvePrincipal, id: string): Promise<Stored> {
+  async function load(client: PgTransactionClient, p: F1EvolvePrincipal, id: string, lock=false): Promise<Stored> {
     if (!isA3ProposalId(id)) throw new A3DomainError(404, "Proposal not found");
     const found = await client.query<Stored>(`SELECT id,status,version,proposal,evidence_refs
-      FROM evolve_agent_proposals WHERE id=$1 AND tenant_id=$2 AND objective_id=$3`,
+      FROM evolve_agent_proposals WHERE id=$1 AND tenant_id=$2 AND objective_id=$3 ${lock ? "FOR UPDATE" : ""}`,
     [id, p.tenantId, p.objectiveId]);
     if (!found.rows[0]) throw new A3DomainError(404, "Proposal not found");
     return found.rows[0];
@@ -78,6 +79,22 @@ export function createA3ProposalStore(runner: PgTransactionRunner) {
   async function audit(client: PgTransactionClient, p: F1EvolvePrincipal, id: string, event: string, payload: object) {
     await client.query(`INSERT INTO evolve_audit(tenant_id,objective_id,entity_id,actor_id,event_type,payload)
       VALUES($1,$2,$3,$4,$5,$6::jsonb)`, [p.tenantId,p.objectiveId,id,p.actorId,event,JSON.stringify(payload)]);
+  }
+
+  async function readQuality(client:PgTransactionClient,p:F1EvolvePrincipal,id:string) {
+    const found=await client.query<{report:QualityReport}>(`SELECT report FROM evolve_agent_quality_reports
+      WHERE tenant_id=$1 AND objective_id=$2 AND proposal_id=$3`,[p.tenantId,p.objectiveId,id]);
+    return found.rows[0]?.report;
+  }
+
+  function assertReviewable(p:F1EvolvePrincipal, record:Stored, version:number):DesignerProposal {
+    const design=record.proposal.design;
+    if (p.objectiveId!==NEXTDROP_OBJECTIVE_ID || record.proposal.plan?.phase!=="execute" ||
+        design?.agent!=="process-designer" || design.caseLabel!=="NextDrop (fictício)")
+      throw new A3DomainError(409,"Only NextDrop Execute designs can be evaluated");
+    if (record.status!=="awaiting_human_review" || record.version!==version)
+      throw new A3DomainError(409,"Proposal version changed");
+    return design;
   }
 
   return {
@@ -104,11 +121,38 @@ export function createA3ProposalStore(runner: PgTransactionRunner) {
         return { ...persisted, ...state };
       });
     },
-    get(p: F1EvolvePrincipal, id: string) {
+    get(p: F1EvolvePrincipal, id: string, includeQuality=false) {
       return inScope(p, async client => {
         const record = await load(client,p,id);
         await assertEvidence(client,p,record.evidence_refs);
-        return { ...record.proposal, ...publicState(record) };
+        const quality=includeQuality && record.proposal.design ? await readQuality(client,p,id) : undefined;
+        return { ...record.proposal, ...publicState(record), ...(quality ? {quality} : {}) };
+      });
+    },
+    getQualityInput(p:F1EvolvePrincipal,id:string,version:number) {
+      return inScope(p,async client=>{
+        const record=await load(client,p,id);
+        const design=assertReviewable(p,record,version);
+        await assertEvidence(client,p,record.evidence_refs);
+        if (await readQuality(client,p,id)) throw new A3DomainError(409,"Proposal already evaluated");
+        return design;
+      });
+    },
+    saveQuality(p:F1EvolvePrincipal,id:string,report:QualityReport) {
+      return inScope(p,async client=>{
+        const record=await load(client,p,id,true);
+        assertReviewable(p,record,report.reviewedVersion);
+        await assertEvidence(client,p,record.evidence_refs);
+        const inserted=await client.query<{proposal_id:string}>(`INSERT INTO evolve_agent_quality_reports
+          (tenant_id,objective_id,proposal_id,actor_id,proposal_version,report)
+          VALUES ($1,$2,$3,$4,$5,$6::jsonb)
+          ON CONFLICT (tenant_id,objective_id,proposal_id) DO NOTHING RETURNING proposal_id`,
+          [p.tenantId,p.objectiveId,id,p.actorId,report.reviewedVersion,JSON.stringify(report)]);
+        if (!inserted.rows.length) throw new A3DomainError(409,"Proposal already evaluated");
+        await audit(client,p,id,"agents.quality.reviewed",{agent:report.agent,model:report.model,
+          reviewedVersion:report.reviewedVersion,primarySourceRefs:report.steps.map(s=>s.primarySource?.ref??null),
+          humanDecisionRequired:true,executionAuthorized:false});
+        return {...record.proposal,...publicState(record),quality:report};
       });
     },
     review(p: F1EvolvePrincipal, input: A3Review) {

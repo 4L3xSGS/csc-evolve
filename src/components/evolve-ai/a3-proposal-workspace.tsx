@@ -3,9 +3,11 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import type { DesignerProposal } from "@/lib/nextdrop-process-designer";
 
+import type { QualityReport } from "@/lib/nextdrop-quality-reviewer";
+
 type State = "awaiting_human_review" | "approved" | "rejected" | "needs_evidence";
 type Proposal = { proposalId: string; status: State; version: number; executionAuthorized: false;
-  design?: DesignerProposal; rationale?: string; evidenceRefs?: string[]; selectedAgents?: string[];
+  design?: DesignerProposal; quality?: QualityReport; rationale?: string; evidenceRefs?: string[]; selectedAgents?: string[];
   methods?: {selectedMethods?: string[]}; rejectedAlternatives?: {id:string; reason:string}[];
 };
 const labels: Record<State,string> = {
@@ -27,7 +29,7 @@ const input = "mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 
 const button = "rounded-lg bg-teal-300 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50";
 const card = "rounded-2xl border border-slate-700 bg-slate-900 p-5";
 
-export function A3ProposalWorkspace({designerEnabled = false}: {designerEnabled?:boolean}) {
+export function A3ProposalWorkspace({designerEnabled = false, qualityEnabled = false}: {designerEnabled?:boolean; qualityEnabled?:boolean}) {
   const [objectiveId,setObjectiveId] = useState("");
   const [lookupId,setLookupId] = useState("");
   const [selected,setSelected] = useState<{objectiveId:string; proposal:Proposal} | null>(null);
@@ -149,6 +151,24 @@ export function A3ProposalWorkspace({designerEnabled = false}: {designerEnabled?
           </li>)}
         </ol>
         <p className="mt-4 break-words text-sm text-amber-100"><strong>Limitação a validar:</strong> {selected.proposal.design.limitation}</p>
+      </section>}
+      {selected.proposal.design && (qualityEnabled || selected.proposal.quality) && <section className="mt-5 rounded-xl border border-slate-600 bg-slate-950 p-4">
+        <h3 className="text-lg font-bold">Quality Reviewer</h3>
+        <p className="mt-2 text-sm text-slate-300">O parecer da IA indica a fonte principal e o que falta confirmar. A decisão continua sendo humana.</p>
+        {!selected.proposal.quality && selected.proposal.status==="awaiting_human_review" && <button type="button"
+          className={`mt-4 ${button}`} disabled={busy}
+          onClick={()=>void send("POST",selected.objectiveId,{pilot:"nextdrop-quality-reviewer",
+            proposalId:selected.proposal.proposalId,expectedVersion:selected.proposal.version})}>Conferir evidências com IA</button>}
+        {selected.proposal.quality && <>
+          <p className="mt-2 text-xs text-slate-400">Parecer sobre a versão {selected.proposal.quality.reviewedVersion} · modelo {selected.proposal.quality.model}</p>
+          <ol className="mt-4 space-y-3">
+            {selected.proposal.quality.steps.map(row=><li className="break-words rounded-lg border border-slate-700 p-3 text-sm" key={row.step}>
+              <h4 className="font-semibold">Etapa {row.step}: {row.assessment==="insufficient" ? "sem fonte suficiente" : "fonte sugerida, a confirmar"}</h4>
+              {row.primarySource && <p className="mt-2"><strong>{row.primarySource.title}:</strong> {row.primarySource.excerpt}</p>}
+              <p className="mt-2"><strong>O que falta conferir:</strong> {row.missingCheck}</p>
+            </li>)}
+          </ol>
+        </>}
       </section>}
       {Boolean(selected.proposal.rejectedAlternatives?.length) && <details className="mt-4 text-sm">
         <summary>Alternativas não escolhidas</summary>

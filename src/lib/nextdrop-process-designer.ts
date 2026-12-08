@@ -1,6 +1,6 @@
 /** Opt-in, synthetic-only Process Designer pilot. No tools or operational write actions. */
 export const NEXTDROP_OBJECTIVE_ID = "nextdrop-process-designer-demo";
-const caseEvidence = [
+export const caseEvidence = [
   { ref: "nextdrop-demo-sla", title: "Diagnóstico ASSESS (simulado)", excerpt: "SLA atual de 86%; meta de 95%. Volume médio de 8.500 pacotes por dia." },
   { ref: "nextdrop-demo-capacidade", title: "Restrições operacionais (simuladas)", excerpt: "O escopo da capacidade de 1.200 pacotes/hora não foi confirmado: pode ser linha, turno ou galpão. Medir antes de investir; não interromper a operação." },
   { ref: "nextdrop-demo-piloto", title: "Plano de implantação (simulado)", excerpt: "Piloto limitado aos clientes A+B. Medir fila, leitura de pacotes e SLA por turno antes de decidir ampliar." },
@@ -55,7 +55,8 @@ const schema = {
 let running = false;
 export class DesignerBusyError extends Error {}
 
-export async function generateNextDropProposal(port: string | undefined, model: string | undefined, send = fetch) {
+export async function callSyntheticModel(port: string | undefined, model: string | undefined,
+    task: { name:string; schema:object; system:string; input:object; maxTokens:number }, send = fetch) {
   if (!port || !/^[1-9][0-9]{3,4}$/.test(port) || Number(port)>65535 ||
     !model || !/^[A-Za-z0-9][A-Za-z0-9./_-]{0,79}$/.test(model)) throw new Error("Local pilot not configured");
   if (running) throw new DesignerBusyError("Local pilot is busy");
@@ -66,13 +67,9 @@ export async function generateNextDropProposal(port: string | undefined, model: 
     const response = await send("http://127.0.0.1:"+port+"/v1/chat/completions",{
       method:"POST",redirect:"error",cache:"no-store",signal:controller.signal,
       headers:{"content-type":"application/json"},
-      body:JSON.stringify({model,temperature:0.15,max_tokens:640,
-        response_format:{type:"json_schema",json_schema:{name:"process_designer",strict:true,schema}},
-        messages:[
-          {role:"system",content:"Você é o Process Designer consultivo. Escreva em português do Brasil. A proposta é um fluxo TO-BE, não um resumo. Em 3 etapas curtas: 1) validar a capacidade por turno; 2) testar o novo fluxo apenas nos clientes A+B sem parar a operação; 3) usar o SLA e as filas para recomendar manter, ajustar ou avaliar escala. Comece cada ação com verbo. Cada campo check deve explicar como medir ou verificar a etapa, não repetir o dado de entrada. Exemplo em outro processo: ação 'Separar itens para inspeção'; check 'Contar itens aprovados ao final do turno'. Cite uma ou mais fontes pelo número em cada etapa e pelo menos duas fontes distintas no conjunto. Não invente fatos ou resultados. Escreva na limitação uma incerteza específica que uma pessoa ainda precisa verificar. Não execute, autorize gastos nem confirme ganhos. Responda com JSON: title, steps[{action,check,sources:[1]}], limitation."},
-          {role:"user",content:JSON.stringify({objective:NEXTDROP_PLAN.objective,
-            evidence:caseEvidence.map(({title,excerpt},i)=>({source:i+1,title,excerpt}))})}
-        ]})
+      body:JSON.stringify({model,temperature:0.15,max_tokens:task.maxTokens,
+        response_format:{type:"json_schema",json_schema:{name:task.name,strict:true,schema:task.schema}},
+        messages:[{role:"system",content:task.system},{role:"user",content:JSON.stringify(task.input)}]})
     });
     if (!response.ok || !response.body) { await response.body?.cancel(); throw new Error("Local model unavailable"); }
     const reader = response.body.getReader();
@@ -90,6 +87,13 @@ export async function generateNextDropProposal(port: string | undefined, model: 
     const envelope=JSON.parse(raw+decoder.decode());
     const choice=envelope?.choices?.[0];
     if (choice?.finish_reason!=="stop" || typeof choice.message?.content!=="string") throw new Error("Incomplete model result");
-    return parseDesignerResult(JSON.parse(choice.message.content),model);
+    return {data:JSON.parse(choice.message.content) as unknown,model};
   } finally { clearTimeout(timeout); running = false; }
+}
+
+export async function generateNextDropProposal(port: string | undefined, model: string | undefined, send = fetch) {
+  const result=await callSyntheticModel(port,model,{name:"process_designer",schema,maxTokens:640,
+    system:"Você é o Process Designer consultivo. Escreva em português do Brasil. A proposta é um fluxo TO-BE, não um resumo. Em 3 etapas curtas: 1) validar a capacidade por turno; 2) testar o novo fluxo apenas nos clientes A+B sem parar a operação; 3) usar o SLA e as filas para recomendar manter, ajustar ou avaliar escala. Comece cada ação com verbo. Cada campo check deve explicar como medir ou verificar a etapa, não repetir o dado de entrada. Exemplo em outro processo: ação 'Separar itens para inspeção'; check 'Contar itens aprovados ao final do turno'. Cite uma ou mais fontes pelo número em cada etapa e pelo menos duas fontes distintas no conjunto. Não invente fatos ou resultados. Escreva na limitação uma incerteza específica que uma pessoa ainda precisa verificar. Não execute, autorize gastos nem confirme ganhos. Responda com JSON: title, steps[{action,check,sources:[1]}], limitation.",
+    input:{objective:NEXTDROP_PLAN.objective,evidence:caseEvidence.map(({title,excerpt},i)=>({source:i+1,title,excerpt}))}},send);
+  return parseDesignerResult(result.data,result.model);
 }
