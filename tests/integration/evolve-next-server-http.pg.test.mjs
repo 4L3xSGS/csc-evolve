@@ -5,12 +5,15 @@ const base=process.env.EVOLVE_HTTP_TEST_BASE||"http://127.0.0.1:3217";
 const origin="https://evolve.test.invalid";
 const admin=new pg.Pool({connectionString:process.env.PG_ADMIN_URL});
 test.after(async()=>admin.end());
-async function post(path,body,headers={}){
- const response=await fetch(base+"/api/evolve/"+path+"?objectiveId=f1-obj-a",{
-  method:"POST",signal:AbortSignal.timeout(15000),headers:{"origin":origin,"sec-fetch-site":"same-origin","content-type":"application/json",...headers},
-  body:JSON.stringify(body)});
+async function request(method,path,body,headers={},extra={}){
+ const query=new URLSearchParams({objectiveId:"f1-obj-a",...extra});
+ const response=await fetch(base+"/api/evolve/"+path+"?"+query,{
+  method,signal:AbortSignal.timeout(15000),headers:{"origin":origin,"sec-fetch-site":"same-origin","content-type":"application/json",...headers},
+  body:body===undefined?undefined:JSON.stringify(body)});
  return {status:response.status,body:await response.json()};
 }
+const post=(path,body,headers)=>request("POST",path,body,headers);
+
 test("real Next.js HTTP: NextDrop F3/F6 human review, F1 and audit in PG16",async()=>{
  const caseId="nextdrop-next-http-case",actionId="nextdrop-next-http-action";
  const metricId="nextdrop-next-http-metric",observationId="nextdrop-next-http-observation";
@@ -67,6 +70,24 @@ test("real Next.js HTTP: governed NextDrop agent proposal uses Auth0 F1 verified
  assert.deepEqual(proposed.body.selectedAgents,["process-designer"]);
  assert.equal(proposed.body.executionAuthorized,false);
  assert.equal(proposed.body.requiresHumanApproval,true);
+ assert.equal(proposed.body.governance.auditRequired,true);
+ assert.match(proposed.body.proposalId,/^[0-9a-f-]{36}$/);
+ assert.equal(proposed.body.version,1);
+ assert.equal(proposed.body.tenantId,undefined);
+ const get = (id,other={}) => request("GET","agent-decision",undefined,{}, {proposalId:id,...other});
+ assert.deepEqual(await get(proposed.body.proposalId),proposed);
+ assert.equal((await get(proposed.body.proposalId,{objectiveId:"not-assigned"})).status,403);
+ const review={proposalId:proposed.body.proposalId,expectedVersion:1,decision:"approve",rationale:"Aprovação metodológica da proposta"};
+ assert.equal((await request("PATCH","agent-decision",{...review,executionAuthorized:true})).status,403);
+ const competing=await Promise.all([1,2].map(()=>request("PATCH","agent-decision",review)));
+ assert.deepEqual(competing.map(x=>x.status).sort(),[200,409]);
+ const approved=competing.find(x=>x.status===200);
+ assert.deepEqual(approved.body,{proposalId:review.proposalId,status:"approved",version:2,executionAuthorized:false});
+ assert.equal((await get(proposed.body.proposalId)).body.status,"approved");
+ const trail=await admin.query("SELECT actor_id,event_type,payload FROM evolve_audit WHERE entity_id=$1 ORDER BY id",[review.proposalId]);
+ assert.deepEqual(trail.rows.map(x=>x.event_type),["agents.decision.proposed","agents.decision.reviewed"]);
+ assert.ok(trail.rows.every(x=>x.actor_id==="f1-reviewer-a"&&x.payload.executionAuthorized===false));
+
  assert.ok(proposed.body.rejectedAlternatives.length>0);
  const after=await admin.query("SELECT count(*)::int AS n FROM evolve_audit WHERE event_type='agents.decision.proposed' AND objective_id='f1-obj-a'");
  assert.equal(after.rows[0].n,before.rows[0].n+1);
@@ -78,4 +99,28 @@ test("real Next.js HTTP: governed NextDrop agent proposal uses Auth0 F1 verified
  assert.equal(assess.status,200);assert.deepEqual(assess.body.selectedAgents,[]);
  const monitor=await post("agent-decision",{...payload,phase:"monitor"});
  assert.equal(monitor.status,200);assert.deepEqual(monitor.body.selectedAgents,[]);
+});
+
+
+test("A3 PostgreSQL review checks current evidence and rolls back when audit cannot be stored",async()=>{
+ const payload={objective:"Validate the NextDrop proposal",phase:"optimize",
+  evidenceRefs:["f1-ev-1"],method:{goal:"causal",complexity:"low"}};
+ const proposed=await post("agent-decision",payload);
+ assert.equal(proposed.status,200,JSON.stringify(proposed.body));
+ const input={proposalId:proposed.body.proposalId,expectedVersion:1,decision:"approve",rationale:"Evidência validada"};
+ const review=body=>request("PATCH","agent-decision",body);
+ await admin.query("UPDATE f1_assess_objective_evidence SET active=false WHERE tenant_id='f1-tenant-a' AND objective_id='f1-obj-a' AND evidence_ref='f1-ev-1'");
+ try { assert.equal((await review(input)).status,403); }
+ finally { await admin.query("UPDATE f1_assess_objective_evidence SET active=true WHERE tenant_id='f1-tenant-a' AND objective_id='f1-obj-a' AND evidence_ref='f1-ev-1'"); }
+ await admin.query("REVOKE INSERT ON evolve_audit FROM evolve_review_runtime");
+ try {
+  assert.equal((await review(input)).status,503);
+  assert.equal((await post("agent-decision",payload)).status,503);
+ } finally { await admin.query("GRANT INSERT ON evolve_audit TO evolve_review_runtime"); }
+ const rows=await admin.query("SELECT status,version FROM evolve_agent_proposals WHERE id=$1",[input.proposalId]);
+ assert.deepEqual(rows.rows,[{status:"awaiting_human_review",version:1}]);
+ const accepted=await review({...input,decision:"request_evidence",rationale:"Recolher evidência mais recente"});
+ assert.deepEqual(accepted.body,{proposalId:input.proposalId,status:"needs_evidence",version:2,executionAuthorized:false});
+ const repeated=await review({...input,expectedVersion:2});
+ assert.equal(repeated.status,409);
 });
