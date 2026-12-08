@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PgTransactionClient, PgTransactionRunner } from "./assess-review-postgres";
 import type { F1EvolvePrincipal } from "./evolve-f3-f4-postgres";
 import { NEXTDROP_OBJECTIVE_ID, type DesignerProposal } from "./nextdrop-process-designer";
+import type { ImplementationPlan } from "./nextdrop-implementation-planner";
 import type { QualityReport } from "./nextdrop-quality-reviewer";
 import type { IntegratedDecision } from "./integrated-agent-decision";
 import type { explainMethodDecision } from "./method-decision-explanation";
@@ -97,6 +98,23 @@ export function createA3ProposalStore(runner: PgTransactionRunner) {
     return design;
   }
 
+  async function readImplementation(client:PgTransactionClient,p:F1EvolvePrincipal,id:string) {
+    const found=await client.query<{plan:ImplementationPlan}>(`SELECT plan FROM evolve_agent_implementation_plans
+      WHERE tenant_id=$1 AND objective_id=$2 AND proposal_id=$3`,[p.tenantId,p.objectiveId,id]);
+    return found.rows[0]?.plan;
+  }
+
+  async function implementationInput(client:PgTransactionClient,p:F1EvolvePrincipal,record:Stored,version:number){
+    const design=record.proposal.design;
+    if(p.objectiveId!==NEXTDROP_OBJECTIVE_ID || record.proposal.plan?.phase!=="execute" ||
+       record.status!=="approved"||record.version!==version||design?.caseLabel!=="NextDrop (fictício)"||
+       design.agent!=="process-designer") throw new A3DomainError(409,"An approved NextDrop design at this version is required");
+    await assertEvidence(client,p,record.evidence_refs);
+    const quality=await readQuality(client,p,record.id);
+    if(!quality||quality.reviewedVersion!==version-1)throw new A3DomainError(409,"A matching quality review is required");
+    return {design,quality,version};
+  }
+
   return {
     create(p: F1EvolvePrincipal, decision: IntegratedDecision, meta: ProposalMeta) {
       return inScope(p, async client => {
@@ -121,12 +139,14 @@ export function createA3ProposalStore(runner: PgTransactionRunner) {
         return { ...persisted, ...state };
       });
     },
-    get(p: F1EvolvePrincipal, id: string, includeQuality=false) {
+    get(p: F1EvolvePrincipal, id: string, includeQuality=false, includeImplementation=false) {
       return inScope(p, async client => {
         const record = await load(client,p,id);
         await assertEvidence(client,p,record.evidence_refs);
-        const quality=includeQuality && record.proposal.design ? await readQuality(client,p,id) : undefined;
-        return { ...record.proposal, ...publicState(record), ...(quality ? {quality} : {}) };
+        const quality=(includeQuality||includeImplementation) && record.proposal.design ? await readQuality(client,p,id) : undefined;
+        const implementation=includeImplementation&&quality ? await readImplementation(client,p,id) : undefined;
+        return { ...record.proposal, ...publicState(record), ...(quality ? {quality} : {}),
+          ...(implementation ? {implementation} : {}) };
       });
     },
     getQualityInput(p:F1EvolvePrincipal,id:string,version:number) {
@@ -153,6 +173,29 @@ export function createA3ProposalStore(runner: PgTransactionRunner) {
           reviewedVersion:report.reviewedVersion,primarySourceRefs:report.steps.map(s=>s.primarySource?.ref??null),
           humanDecisionRequired:true,executionAuthorized:false});
         return {...record.proposal,...publicState(record),quality:report};
+      });
+    },
+    getImplementationInput(p:F1EvolvePrincipal,id:string,version:number) {
+      return inScope(p,async client=>{
+        const input=await implementationInput(client,p,await load(client,p,id),version);
+        if(await readImplementation(client,p,id))throw new A3DomainError(409,"Implementation plan already exists");
+        return input;
+      });
+    },
+    saveImplementation(p:F1EvolvePrincipal,id:string,plan:ImplementationPlan) {
+      return inScope(p,async client=>{
+        const record=await load(client,p,id,true);
+        const {quality}=await implementationInput(client,p,record,plan.approvedVersion);
+        const inserted=await client.query<{proposal_id:string}>(`INSERT INTO evolve_agent_implementation_plans
+          (tenant_id,objective_id,proposal_id,actor_id,proposal_version,plan)
+          VALUES ($1,$2,$3,$4,$5,$6::jsonb)
+          ON CONFLICT (tenant_id,objective_id,proposal_id) DO NOTHING RETURNING proposal_id`,
+          [p.tenantId,p.objectiveId,id,p.actorId,plan.approvedVersion,JSON.stringify(plan)]);
+        if(!inserted.rows.length)throw new A3DomainError(409,"Implementation plan already exists");
+        await audit(client,p,id,"agents.implementation.drafted",{agent:plan.agent,model:plan.model,
+          approvedVersion:plan.approvedVersion,qualityVersion:plan.qualityVersion,status:plan.status,
+          stepIds:plan.steps.map(s=>s.id),executionAuthorized:false});
+        return {...record.proposal,...publicState(record),quality,implementation:plan};
       });
     },
     review(p: F1EvolvePrincipal, input: A3Review) {

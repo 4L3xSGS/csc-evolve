@@ -5,9 +5,11 @@ import type { DesignerProposal } from "@/lib/nextdrop-process-designer";
 
 import type { QualityReport } from "@/lib/nextdrop-quality-reviewer";
 
+import type { ImplementationPlan } from "@/lib/nextdrop-implementation-planner";
+
 type State = "awaiting_human_review" | "approved" | "rejected" | "needs_evidence";
 type Proposal = { proposalId: string; status: State; version: number; executionAuthorized: false;
-  design?: DesignerProposal; quality?: QualityReport; rationale?: string; evidenceRefs?: string[]; selectedAgents?: string[];
+  design?: DesignerProposal; quality?: QualityReport; implementation?: ImplementationPlan; rationale?: string; evidenceRefs?: string[]; selectedAgents?: string[];
   methods?: {selectedMethods?: string[]}; rejectedAlternatives?: {id:string; reason:string}[];
 };
 const labels: Record<State,string> = {
@@ -29,7 +31,7 @@ const input = "mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 
 const button = "rounded-lg bg-teal-300 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50";
 const card = "rounded-2xl border border-slate-700 bg-slate-900 p-5";
 
-export function A3ProposalWorkspace({designerEnabled = false, qualityEnabled = false}: {designerEnabled?:boolean; qualityEnabled?:boolean}) {
+export function A3ProposalWorkspace({designerEnabled = false, qualityEnabled = false, plannerEnabled=false}: {designerEnabled?:boolean; qualityEnabled?:boolean; plannerEnabled?:boolean}) {
   const [objectiveId,setObjectiveId] = useState("");
   const [lookupId,setLookupId] = useState("");
   const [selected,setSelected] = useState<{objectiveId:string; proposal:Proposal} | null>(null);
@@ -170,6 +172,26 @@ export function A3ProposalWorkspace({designerEnabled = false, qualityEnabled = f
           </ol>
         </>}
       </section>}
+      {selected.proposal.design && selected.proposal.quality && selected.proposal.status==="approved" && plannerEnabled &&
+        <section className="mt-5 rounded-xl border border-teal-700 bg-slate-950 p-4">
+          <h3 className="text-lg font-bold">Implementation Planner</h3>
+          <p className="mt-2 text-sm text-slate-300">Plano para revisão humana. Os papéis são sugestões, não atribuições. Nada será executado.</p>
+          {!selected.proposal.implementation && <button type="button" className={`mt-4 ${button}`} disabled={busy}
+            onClick={()=>void send("POST",selected.objectiveId,{pilot:"nextdrop-implementation-planner",
+              proposalId:selected.proposal.proposalId,expectedVersion:selected.proposal.version})}>Gerar plano de implantação</button>}
+          {selected.proposal.implementation && <>
+            <p className="mt-2 text-xs text-slate-400">Rascunho vinculado à proposta aprovada v{selected.proposal.implementation.approvedVersion}.</p>
+            <ol className="mt-4 space-y-3">{selected.proposal.implementation.steps.map(step=><li key={step.id}
+              className="break-words rounded-lg border border-slate-700 p-3 text-sm">
+              <h4 className="font-semibold">{step.id} · {step.task}</h4>
+              <p>Papel sugerido: {step.ownerRole}</p>
+              <p>Dependência: {step.dependsOn.join(", ")||"nenhuma etapa anterior"}</p>
+              <p>Critério de aceite: {step.acceptance}</p>
+              <p>Verificação pendente: {step.priorCheck}</p>
+              {step.mustResolveEvidenceGap && <p className="text-amber-200">Obter evidência antes de avançar.</p>}
+            </li>)}</ol>
+          </>}
+        </section>}
       {Boolean(selected.proposal.rejectedAlternatives?.length) && <details className="mt-4 text-sm">
         <summary>Alternativas não escolhidas</summary>
         <ul className="mt-2 list-disc space-y-1 ps-5">{selected.proposal.rejectedAlternatives?.map(item=><li key={item.id}>{item.id}: {item.reason}</li>)}</ul>

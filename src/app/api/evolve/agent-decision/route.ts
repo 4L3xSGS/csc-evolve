@@ -10,6 +10,7 @@ import { explainMethodDecision } from "@/lib/method-decision-explanation";
 import { A3DomainError, createA3ProposalStore, isA3ProposalId, parseA3Review } from "@/lib/evolve-a3-postgres";
 import { DesignerBusyError, generateNextDropProposal, NEXTDROP_OBJECTIVE_ID, NEXTDROP_PLAN } from "@/lib/nextdrop-process-designer";
 import { reviewNextDropDesign } from "@/lib/nextdrop-quality-reviewer";
+import { planNextDropImplementation } from "@/lib/nextdrop-implementation-planner";
 import type { MethodRequest } from "@/lib/method-intelligence";
 import type { JourneyPhase } from "@/lib/agent-orchestration";
 
@@ -79,7 +80,19 @@ async function handle(request: Request, operation: "create" | "get" | "review"):
     const store = createA3ProposalStore(runner);
 
     const qualityEnabled=process.env.EVOLVE_QUALITY_REVIEWER_PILOT_ENABLED === "true";
-    if (operation === "get") return json(200,await store.get(principal,proposalId!,qualityEnabled));
+    const plannerEnabled=process.env.EVOLVE_IMPLEMENTATION_PLANNER_PILOT_ENABLED==="true";
+    if (operation === "get") return json(200,await store.get(principal,proposalId!,qualityEnabled,plannerEnabled));
+    if(operation==="create" && body?.pilot==="nextdrop-implementation-planner"){
+      if(objectiveId!==NEXTDROP_OBJECTIVE_ID || Object.keys(body).length!==3 ||
+         !isA3ProposalId(body.proposalId)||typeof body.expectedVersion!=="number"||
+         !Number.isSafeInteger(body.expectedVersion)||body.expectedVersion<1)
+        return json(400,{error:"Invalid NextDrop plan request"});
+      if(!plannerEnabled)return json(503,{error:"Implementation Planner pilot disabled"});
+      const input=await store.getImplementationInput(principal,body.proposalId,body.expectedVersion);
+      const plan=await planNextDropImplementation(input,process.env.EVOLVE_PROCESS_DESIGNER_LOCAL_PORT,
+        process.env.EVOLVE_PROCESS_DESIGNER_MODEL);
+      return json(200,await store.saveImplementation(principal,body.proposalId,plan));
+    }
     if (operation==="create" && body?.pilot==="nextdrop-quality-reviewer") {
       if (objectiveId!==NEXTDROP_OBJECTIVE_ID || Object.keys(body).length!==3 ||
           !isA3ProposalId(body.proposalId) || typeof body.expectedVersion!=="number" ||
