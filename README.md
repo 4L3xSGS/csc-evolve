@@ -1,61 +1,42 @@
 # EVOLVE
 
-Portal conceitual para transformação contínua de processos, operações e geração de valor.
+O EVOLVE organiza a melhoria contínua em quatro macrocapacidades. Assess delimita o problema e reúne evidências. Execute transforma a intervenção aprovada em desenho e plano. Monitor acompanha o que mudou. Optimize usa os resultados para recomendar ajustes e abrir um novo ciclo. O motor metodológico articula **Evaluate, Value, Orchestrate, Learn, Validate e Expand**.
 
-## Visão
+## Estado em 9 de dezembro de 2026
 
-O EVOLVE articula quatro etapas: **Assess → Execute → Monitor → Optimize**. A metodologia EVOLVE está representada por **Evaluate, Value, Orchestrate, Learn, Validate e Expand**. A jornada de maturidade progride por **Automatizado → Inteligente → Autônomo**.
+| Frente | O que já pode ser consultado | Próximo aceite |
+| --- | --- | --- |
+| Portal e método | A `main` em `b2491ad` contém a jornada com 12 produtos, 34 guias, a arquitetura ponta a ponta e o caso fictício NextDrop. | Preencher os entregáveis do Assess com dados persistidos, fontes e revisão. |
+| Fundação | Há contratos, migrações PostgreSQL, controles por organização e objetivo e rotas de revisão e ciclo protegidas por configuração. | Homologar login real com Auth0, segregação e revogação em staging com duas organizações. |
+| Agentes | A3, Process Designer e Quality Reviewer estão no [#90](https://github.com/4L3xSGS/csc-evolve/pull/90). O Implementation Planner está no [#91](https://github.com/4L3xSGS/csc-evolve/pull/91), que depende do anterior. Ambos estão em rascunho. | Validar a qualidade em mais casos e testar um ciclo completo com decisão humana. |
+| Maturidade | O PRISMA é uma proposta de avaliação do Assess (A03). O catálogo v0.3 e as duas réguas têm documentação para calibração. | Comparar dois avaliadores em processos distintos e aprovar as regras antes de integrá-las ao produto. |
 
-> Estado atual: **v0.5 (interface demonstrativa interativa)**. Os módulos de processos e iniciativas permitem inclusão, edição, exclusão e filtros apenas na memória do navegador. O dashboard ainda usa dados de exemplo independentes. Não há persistência, autenticação, integração Pipefy ou IA operacional.
+**Documentação:** [roadmap e evidências](docs/ROADMAP.md) · [PRISMA EVOLVE](docs/assess/PRISMA-EVOLVE.md) · [caso NextDrop](docs/reference-cases/README.md).
 
-## Stack
+## Arquitetura e decisões
 
-- Next.js (App Router), React e TypeScript
-- Tailwind CSS e Lucide
-- GitHub Actions para validação de tipos, lint e build
+O portal usa Next.js, React e TypeScript. Os agentes operacionais previstos pertencem a Execute e Optimize. Assess fornece diagnósticos e Monitor fornece indicadores. O Orchestrator coordena propostas e a Inteligência Metodológica justifica a escolha de métodos a partir do objetivo, das evidências, da maturidade e das restrições. O catálogo admite combinar métodos ou dispensar uma técnica formal. A revisão humana registra a decisão e sua alçada. [Decisões de arquitetura](docs/architecture/METHOD_INTELLIGENCE_ENGINE.md)
 
-## Publicar uma prévia gratuita na Vercel (v0.6)
+## Executar o portal localmente
 
-1. Acesse https://vercel.com/new e autentique-se com a conta GitHub que tem acesso ao repositório privado `4L3xSGS/csc-evolve`.
-2. Escolha **Add New → Project** e importe `4L3xSGS/csc-evolve`. Se não aparecer, autorize a Vercel a acessar esse repositório nas permissões da integração GitHub.
-3. Confira **Framework Preset: Next.js**, **Root Directory: ./** e branch de produção **main**. Não são necessárias variáveis de ambiente para o protótipo atual.
-4. Confirme as condições do plano gratuito **Hobby**, inclusive suas limitações de uso, e selecione **Deploy**.
-5. Após a implantação bem-sucedida, copie o endereço fornecido pela Vercel. Teste `/`, `/jornada`, `/operacoes`, `/operacoes/processos` e `/operacoes/iniciativas`.
-6. Configure proteção de acesso à prévia, se disponível em seu plano. Sem autenticação implementada, não insira dados reais ou confidenciais e não compartilhe o endereço publicamente.
-
-**Atenção:** integrar o GitHub à Vercel e autorizar a implantação requer ação do titular das contas. Este README não publica o projeto automaticamente. A disponibilidade de controles de proteção e os termos do plano devem ser verificados na Vercel.
-
-## Executar localmente
-
-Requisitos: Node.js 22 e npm.
+Com Node.js 22 e npm, execute:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abra http://localhost:3000.
-
-Para validação:
+O portal local abre em `http://localhost:3000`. A jornada fica em `/jornada` e o exemplo de diagnóstico em `/casos/nextdrop`.
 
 ```bash
 npm run typecheck
 npm run lint
+npm run test:navigation
 npm run build
 ```
 
-## Organização
+As verificações de persistência e identidade exigem a configuração específica do ambiente. O roadmap identifica o que foi testado em GitHub Actions e o que ainda depende de staging. [Integração autenticada](docs/AUTHENTICATED_INTEGRATION.md) · [Homologação em staging](docs/STAGING_READINESS.md)
 
-- `src/app/page.tsx`: interface inicial e jornada de transformação
-- `src/app/globals.css`: estilos globais
-- `src/app/layout.tsx`: layout e metadados
-- `docs/ROADMAP.md`: entregas e pendências
-- `.github/workflows/ci.yml`: pipeline de verificação
+## Integração e publicação
 
-## Evolução prevista
-
-Consultar [roadmap](docs/ROADMAP.md). Integrações com Pipefy, autenticação, dados reais e inteligência operacional permanecem planejadas, não implementadas.
-
-## Governança e identidade
-
-A interface utiliza uma identidade visual conceitual do EVOLVE. Logos oficiais de terceiros não foram incluídos no código; uso e publicação devem observar autorizações e diretrizes de marca.
+As alterações seguem por pull request. A publicação em produção depende de autorização específica quando a integração puder acionar a Vercel. Use dados sintéticos no piloto NextDrop. [Estratégia de publicação controlada](docs/architecture/CONTROLLED_RELEASE_STRATEGY.md)
