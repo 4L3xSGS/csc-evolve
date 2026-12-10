@@ -15,6 +15,7 @@ export default function A3ProposalsPage() {
         {enabled ? (
           <A3ProposalWorkspace designerEnabled={process.env.EVOLVE_PROCESS_DESIGNER_PILOT_ENABLED === "true"}
             qualityEnabled={process.env.EVOLVE_QUALITY_REVIEWER_PILOT_ENABLED === "true"}
+            architectureEnabled={process.env.EVOLVE_AUTOMATION_ARCHITECT_PILOT_ENABLED === "true"}
             plannerEnabled={process.env.EVOLVE_IMPLEMENTATION_PLANNER_PILOT_ENABLED === "true"} />
         ) : (
           <p className="mt-8 rounded-2xl border border-amber-400/30 bg-slate-900 p-5 text-amber-100">

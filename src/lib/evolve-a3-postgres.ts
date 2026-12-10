@@ -3,6 +3,7 @@ import type { PgTransactionClient, PgTransactionRunner } from "./assess-review-p
 import type { F1EvolvePrincipal } from "./evolve-f3-f4-postgres";
 import { NEXTDROP_OBJECTIVE_ID, type DesignerProposal } from "./nextdrop-process-designer";
 import type { ImplementationPlan } from "./nextdrop-implementation-planner";
+import type { AutomationArchitecture } from "./nextdrop-automation-architect";
 import type { QualityReport } from "./nextdrop-quality-reviewer";
 import type { IntegratedDecision } from "./integrated-agent-decision";
 import type { explainMethodDecision } from "./method-decision-explanation";
@@ -104,6 +105,12 @@ export function createA3ProposalStore(runner: PgTransactionRunner) {
     return found.rows[0]?.plan;
   }
 
+  async function readArchitecture(client:PgTransactionClient,p:F1EvolvePrincipal,id:string) {
+    const found=await client.query<{report:AutomationArchitecture}>(`SELECT report FROM evolve_agent_automation_architectures
+      WHERE tenant_id=$1 AND objective_id=$2 AND proposal_id=$3`,[p.tenantId,p.objectiveId,id]);
+    return found.rows[0]?.report;
+  }
+
   async function implementationInput(client:PgTransactionClient,p:F1EvolvePrincipal,record:Stored,version:number){
     const design=record.proposal.design;
     if(p.objectiveId!==NEXTDROP_OBJECTIVE_ID || record.proposal.plan?.phase!=="execute" ||
@@ -139,13 +146,14 @@ export function createA3ProposalStore(runner: PgTransactionRunner) {
         return { ...persisted, ...state };
       });
     },
-    get(p: F1EvolvePrincipal, id: string, includeQuality=false, includeImplementation=false) {
+    get(p: F1EvolvePrincipal, id: string, includeQuality=false, includeImplementation=false, includeArchitecture=false) {
       return inScope(p, async client => {
         const record = await load(client,p,id);
         await assertEvidence(client,p,record.evidence_refs);
-        const quality=(includeQuality||includeImplementation) && record.proposal.design ? await readQuality(client,p,id) : undefined;
+        const quality=(includeQuality||includeImplementation||includeArchitecture) && record.proposal.design ? await readQuality(client,p,id) : undefined;
         const implementation=includeImplementation&&quality ? await readImplementation(client,p,id) : undefined;
-        return { ...record.proposal, ...publicState(record), ...(quality ? {quality} : {}),
+        const architecture=includeArchitecture&&quality&&record.status==="approved" ? await readArchitecture(client,p,id) : undefined;
+        return { ...record.proposal, ...publicState(record), ...(quality ? {quality} : {}), ...(architecture ? {architecture} : {}),
           ...(implementation ? {implementation} : {}) };
       });
     },
@@ -173,6 +181,29 @@ export function createA3ProposalStore(runner: PgTransactionRunner) {
           reviewedVersion:report.reviewedVersion,primarySourceRefs:report.steps.map(s=>s.primarySource?.ref??null),
           humanDecisionRequired:true,executionAuthorized:false});
         return {...record.proposal,...publicState(record),quality:report};
+      });
+    },
+    getArchitectureInput(p:F1EvolvePrincipal,id:string,version:number) {
+      return inScope(p,async client=>{
+        const input=await implementationInput(client,p,await load(client,p,id),version);
+        if(await readArchitecture(client,p,id))throw new A3DomainError(409,"Architecture already exists");
+        return input;
+      });
+    },
+    saveArchitecture(p:F1EvolvePrincipal,id:string,report:AutomationArchitecture) {
+      return inScope(p,async client=>{
+        const record=await load(client,p,id,true);
+        const {quality}=await implementationInput(client,p,record,report.approvedVersion);
+        const inserted=await client.query<{proposal_id:string}>(`INSERT INTO evolve_agent_automation_architectures
+          (tenant_id,objective_id,proposal_id,actor_id,proposal_version,report)
+          VALUES ($1,$2,$3,$4,$5,$6::jsonb)
+          ON CONFLICT (tenant_id,objective_id,proposal_id) DO NOTHING RETURNING proposal_id`,
+          [p.tenantId,p.objectiveId,id,p.actorId,report.approvedVersion,JSON.stringify(report)]);
+        if(!inserted.rows.length)throw new A3DomainError(409,"Architecture already exists");
+        await audit(client,p,id,"agents.automation.architecture_drafted",{agent:report.agent,model:report.model,
+          approvedVersion:report.approvedVersion,qualityVersion:report.qualityVersion,status:report.status,
+          decisions:report.steps.map(({step,choice,evidenceRef})=>({step,choice,evidenceRef})),executionAuthorized:false});
+        return {...record.proposal,...publicState(record),quality,architecture:report};
       });
     },
     getImplementationInput(p:F1EvolvePrincipal,id:string,version:number) {
