@@ -7,9 +7,11 @@ import type { QualityReport } from "@/lib/nextdrop-quality-reviewer";
 
 import type { ImplementationPlan } from "@/lib/nextdrop-implementation-planner";
 
+import type { AutomationArchitecture } from "@/lib/nextdrop-automation-architect";
+
 type State = "awaiting_human_review" | "approved" | "rejected" | "needs_evidence";
 type Proposal = { proposalId: string; status: State; version: number; executionAuthorized: false;
-  design?: DesignerProposal; quality?: QualityReport; implementation?: ImplementationPlan; rationale?: string; evidenceRefs?: string[]; selectedAgents?: string[];
+  design?: DesignerProposal; quality?: QualityReport; implementation?: ImplementationPlan; architecture?: AutomationArchitecture; rationale?: string; evidenceRefs?: string[]; selectedAgents?: string[];
   methods?: {selectedMethods?: string[]}; rejectedAlternatives?: {id:string; reason:string}[];
 };
 const labels: Record<State,string> = {
@@ -31,7 +33,7 @@ const input = "mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 
 const button = "rounded-lg bg-teal-300 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50";
 const card = "rounded-2xl border border-slate-700 bg-slate-900 p-5";
 
-export function A3ProposalWorkspace({designerEnabled = false, qualityEnabled = false, plannerEnabled=false}: {designerEnabled?:boolean; qualityEnabled?:boolean; plannerEnabled?:boolean}) {
+export function A3ProposalWorkspace({designerEnabled = false, qualityEnabled = false, plannerEnabled=false, architectureEnabled=false}: {designerEnabled?:boolean; qualityEnabled?:boolean; plannerEnabled?:boolean; architectureEnabled?:boolean}) {
   const [objectiveId,setObjectiveId] = useState("");
   const [lookupId,setLookupId] = useState("");
   const [selected,setSelected] = useState<{objectiveId:string; proposal:Proposal} | null>(null);
@@ -57,7 +59,7 @@ export function A3ProposalWorkspace({designerEnabled = false, qualityEnabled = f
       }
       const proposal = result as Proposal;
       setSelected(previous=>({objectiveId:objective,
-        proposal:method==="PATCH"&&previous?.proposal.proposalId===proposal.proposalId
+        proposal:method!=="GET"&&previous?.proposal.proposalId===proposal.proposalId&&previous.objectiveId===objective
           ? {...previous.proposal,...proposal}:proposal}));
       setLookupId(proposal.proposalId);
     } catch { setFeedback("Falha de conexão. Verifique o estado antes de reenviar uma operação."); }
@@ -172,6 +174,28 @@ export function A3ProposalWorkspace({designerEnabled = false, qualityEnabled = f
           </ol>
         </>}
       </section>}
+      {selected.proposal.design && selected.proposal.quality && selected.proposal.status==="approved" && architectureEnabled &&
+        <section className="mt-5 rounded-xl border border-teal-700 bg-slate-950 p-4">
+          <h3 className="text-lg font-bold">AI-02 · Automation Architect</h3>
+          <p className="mt-2 text-sm text-slate-300">Recomendações para revisão humana. Nenhuma alteração será executada.</p>
+          {!selected.proposal.architecture && <button type="button" className={`mt-4 ${button}`} disabled={busy}
+            onClick={()=>void send("POST",selected.objectiveId,{pilot:"nextdrop-automation-architect",
+              proposalId:selected.proposal.proposalId,expectedVersion:selected.proposal.version})}>Avaliar automação</button>}
+          {selected.proposal.architecture && <>
+            <p className="mt-2 text-xs text-slate-400">Rascunho para revisão · proposta v{selected.proposal.architecture.approvedVersion}.</p>
+            <ol className="mt-4 space-y-3">{selected.proposal.architecture.steps.map(step=><li key={step.step}
+              className="break-words rounded-lg border border-slate-700 p-3 text-sm">
+              <h4 className="font-semibold">Etapa {step.step} · {step.label}</h4>
+              <p>{step.recommendation}</p>
+              <p>Risco: {step.risk}</p>
+              <p>Pré-requisito: {step.prerequisite}</p>
+              <p>Como verificar: {step.verification}</p>
+              <p>Contingência: {step.fallback}</p>
+              <p>Fonte: {step.evidenceRef ?? "não confirmada"}</p>
+              <p>Pendência: {step.reviewCheck}</p>
+            </li>)}</ol>
+          </>}
+        </section>}
       {selected.proposal.design && selected.proposal.quality && selected.proposal.status==="approved" && plannerEnabled &&
         <section className="mt-5 rounded-xl border border-teal-700 bg-slate-950 p-4">
           <h3 className="text-lg font-bold">Implementation Planner</h3>
