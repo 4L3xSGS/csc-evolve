@@ -66,6 +66,27 @@ export function A3ProposalWorkspace({designerEnabled = false, qualityEnabled = f
     finally { setBusy(false); }
   }
 
+  async function downloadImprovementPlan() {
+    if(busy||!selected?.proposal.architecture)return;
+    setBusy(true);setFeedback("");setNeedLogin(false);
+    try{
+      const query=new URLSearchParams({objectiveId:selected.objectiveId,proposalId:selected.proposal.proposalId,format:"improvement-xls"});
+      const response=await fetch("/api/evolve/agent-decision?"+query,{cache:"no-store"});
+      if(!response.ok || !response.headers.get("content-type")?.startsWith("application/vnd.ms-excel")){
+        setFeedback(response.status===409?"Gere um parecer válido do AI-02 antes de exportar.":errors[response.status]??"Não foi possível baixar o plano.");
+        setNeedLogin(response.status===401);
+        return;
+      }
+      const url=URL.createObjectURL(await response.blob());
+      const link=document.createElement("a");
+      link.href=url;link.download="EVOLVE-Plano-de-Melhorias.xls";
+      document.body.appendChild(link);link.click();link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+      setFeedback("Plano de melhorias baixado.");
+    }catch{setFeedback("Não foi possível baixar o plano. Tente novamente.");}
+    finally{setBusy(false);}
+  }
+
   function propose(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -183,6 +204,8 @@ export function A3ProposalWorkspace({designerEnabled = false, qualityEnabled = f
               proposalId:selected.proposal.proposalId,expectedVersion:selected.proposal.version})}>Avaliar automação</button>}
           {selected.proposal.architecture && <>
             <p className="mt-2 text-xs text-slate-400">Rascunho para revisão · proposta v{selected.proposal.architecture.approvedVersion}.</p>
+            <button type="button" className={`mt-4 ${button}`} onClick={()=>void downloadImprovementPlan()}
+              disabled={busy}>Baixar plano de melhorias (.xls)</button>
             <ol className="mt-4 space-y-3">{selected.proposal.architecture.steps.map(step=><li key={step.step}
               className="break-words rounded-lg border border-slate-700 p-3 text-sm">
               <h4 className="font-semibold">Etapa {step.step} · {step.label}</h4>

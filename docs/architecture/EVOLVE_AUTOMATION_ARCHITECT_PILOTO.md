@@ -30,3 +30,23 @@ cria tarefa ou autoriza execução. Se o modelo falhar não é gravado um parece
   Defina PG_ADMIN_URL, PG_RUNTIME_URL, EVOLVE_HTTP_TEST_BASE e ASSESS_REVIEW_ALLOWED_ORIGIN
   como nos testes existentes. Login real, ambientes de clientes e eficácia em outros
   processos não são demonstrados por este piloto.
+
+## Plano de ação exportável
+Depois de gerar e consultar o parecer, use **Baixar plano de melhorias (.xls)** na
+seção AI-02 de /agentes/propostas. Não é necessário chamar o modelo de novo.
+O formato é Excel 97–2003 (BIFF8), não HTML renomeado. O escritor é SheetJS CE 0.20.3
+fixado à distribuição oficial. A resposta é não cacheável e exige as mesmas
+permissões e evidências ativas do parecer; versão incompatível ou parecer ausente
+não geram arquivo. Rascunho: nada é autorizado ou executado pela exportação.
+
+- **Plano de melhorias:** ação, dor associada, benefício principal e adicionais,
+  frente (Processos, Tecnologia ou Capacitação) e situação.
+- **Verificação e evidências:** etapa, fonte, pré-requisito, teste, contingência e
+  pendência, ligados pelo ID da ação.
+- **Leitura e rastreabilidade:** escopo, proposta, versões consultadas e aviso
+  de que os benefícios são esperados, não medidos.
+
+Capacitação só aparece como apoio condicional à coleta no piloto, sem alegar que
+há deficiência de competência. Quando falta evidência, o arquivo propõe
+investigar e não estima benefícios operacionais. A planilha não cria tarefas,
+não atribui pessoas e não altera o plano do Implementation Planner.

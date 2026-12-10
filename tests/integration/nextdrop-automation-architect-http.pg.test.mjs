@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
 import {writeFileSync} from "node:fs";
+import * as xls from "xlsx";
 
 const pgAdmin=new pg.Pool({connectionString:process.env.PG_ADMIN_URL});
 const host=process.env.EVOLVE_HTTP_TEST_BASE;
@@ -13,6 +14,10 @@ const req=async(method,input,objective=scope,id)=>{
  const r=await fetch(host+"/api/evolve/agent-decision?"+query,{method,signal:AbortSignal.timeout(75000),
   headers:{origin,"content-type":"application/json"},body:input?JSON.stringify(input):undefined});
  return {status:r.status,result:await r.json()};
+};
+const download=(id,objective=scope,headers={})=>{
+ const query=new URLSearchParams({objectiveId:objective,proposalId:id,format:"improvement-xls"});
+ return fetch(host+"/api/evolve/agent-decision?"+query,{headers});
 };
 test.after(()=>pgAdmin.end());
 test("real NextDrop agents: design → quality review → human approval → automation architecture",async()=>{
@@ -52,6 +57,7 @@ test("real NextDrop agents: design → quality review → human approval → aut
  await pgAdmin.query("UPDATE f1_assess_objective_evidence SET active=false WHERE objective_id=$1 AND evidence_ref='nextdrop-demo-sla'",[scope]);
  try{assert.equal((await req("POST",planReq)).status,403);}
  finally{await pgAdmin.query("UPDATE f1_assess_objective_evidence SET active=true WHERE objective_id=$1 AND evidence_ref='nextdrop-demo-sla'",[scope]);}
+ assert.equal((await download(id)).status,409);
  const planned=await req("POST",planReq);
  assert.equal(planned.status,200,JSON.stringify(planned.result));
  assert.equal(planned.result.status,"approved");
@@ -69,6 +75,22 @@ test("real NextDrop agents: design → quality review → human approval → aut
  assert.deepEqual(reopened.result.architecture,plan);
  assert.deepEqual(reopened.result.quality,report);
  assert.equal(reopened.result.version,2);
+ const workbook=await download(id);
+ assert.equal(workbook.status,200);
+ assert.equal(workbook.headers.get("content-type"),"application/vnd.ms-excel");
+ assert.match(workbook.headers.get("content-disposition"),/EVOLVE-Plano-de-Melhorias\.xls/);
+ assert.match(workbook.headers.get("cache-control"),/no-store/);
+ assert.equal((await download(id,"f1-obj-a")).status,400);
+ assert.equal((await download(id,scope,{"sec-fetch-site":"cross-site"})).status,403);
+ const bytes=await workbook.arrayBuffer();
+ const book=xls.read(bytes,{type:"array"});
+ assert.equal(book.Sheets["Leitura e rastreabilidade"].B3.v,id);
+ const rows=xls.utils.sheet_to_json(book.Sheets["Plano de melhorias"]);
+ assert.ok(rows.length>=plan.steps.length);
+ assert.ok(rows.every(row=>row["Dor tratada"]&&row["Frente principal"]));
+ await pgAdmin.query("UPDATE f1_assess_objective_evidence SET active=false WHERE objective_id=$1 AND evidence_ref='nextdrop-demo-sla'",[scope]);
+ try{assert.equal((await download(id)).status,403);}
+ finally{await pgAdmin.query("UPDATE f1_assess_objective_evidence SET active=true WHERE objective_id=$1 AND evidence_ref='nextdrop-demo-sla'",[scope]);}
  const audit=(await pgAdmin.query("SELECT event_type,payload FROM evolve_audit WHERE entity_id=$1 ORDER BY id",[id])).rows;
  assert.deepEqual(audit.map(a=>a.event_type),["agents.decision.proposed","agents.quality.reviewed","agents.decision.reviewed","agents.automation.architecture_drafted"]);
  assert.ok(audit.every(a=>a.payload.executionAuthorized===false));
