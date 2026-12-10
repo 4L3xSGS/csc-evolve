@@ -10,6 +10,7 @@ import { explainMethodDecision } from "@/lib/method-decision-explanation";
 import { A3DomainError, createA3ProposalStore, isA3ProposalId, parseA3Review } from "@/lib/evolve-a3-postgres";
 import { DesignerBusyError, generateNextDropProposal, NEXTDROP_OBJECTIVE_ID, NEXTDROP_PLAN } from "@/lib/nextdrop-process-designer";
 import { reviewNextDropDesign } from "@/lib/nextdrop-quality-reviewer";
+import { buildImprovementWorkbook } from "@/lib/nextdrop-improvement-xls";
 import { architectNextDropAutomation } from "@/lib/nextdrop-automation-architect";
 import { planNextDropImplementation } from "@/lib/nextdrop-implementation-planner";
 import type { MethodRequest } from "@/lib/method-intelligence";
@@ -64,6 +65,10 @@ async function handle(request: Request, operation: "create" | "get" | "review"):
   const objectiveId = params.get("objectiveId");
   if (!valid(objectiveId)) return json(400,{error:"Objective required"});
   const proposalId = params.get("proposalId");
+  const format=params.get("format");
+  const exportPlan=operation==="get" && format==="improvement-xls";
+  if(format!==null&&!exportPlan)return json(400,{error:"Unknown export format"});
+  if(exportPlan&&objectiveId!==NEXTDROP_OBJECTIVE_ID)return json(400,{error:"Only NextDrop can be exported"});
   if (operation === "get" && !isA3ProposalId(proposalId)) return json(400,{error:"Proposal required"});
 
   const body = operation === "get" ? null : await readJson(request);
@@ -83,6 +88,18 @@ async function handle(request: Request, operation: "create" | "get" | "review"):
     const qualityEnabled=process.env.EVOLVE_QUALITY_REVIEWER_PILOT_ENABLED === "true";
     const plannerEnabled=process.env.EVOLVE_IMPLEMENTATION_PLANNER_PILOT_ENABLED==="true";
     const architectureEnabled=process.env.EVOLVE_AUTOMATION_ARCHITECT_PILOT_ENABLED==="true";
+    if(exportPlan){
+      if(!architectureEnabled)return json(503,{error:"Automation Architect pilot disabled"});
+      const proposal=await store.get(principal,proposalId!,false,false,true);
+      const report=proposal.architecture;
+      if(!report||proposal.status!=="approved"||report.approvedVersion!==proposal.version||
+         report.qualityVersion!==proposal.version-1||report.executionAuthorized!==false)
+        return json(409,{error:"A current advisory report is required"});
+      const bytes=buildImprovementWorkbook(proposal.proposalId,report);
+      return new Response(Uint8Array.from(bytes),{headers:{
+        "Content-Type":"application/vnd.ms-excel","Content-Disposition":'attachment; filename="EVOLVE-Plano-de-Melhorias.xls"',
+        "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+    }
     if (operation === "get") return json(200,await store.get(principal,proposalId!,qualityEnabled,plannerEnabled,architectureEnabled));
     if(operation==="create" && body?.pilot==="nextdrop-automation-architect"){
       if(objectiveId!==NEXTDROP_OBJECTIVE_ID || Object.keys(body).length!==3 ||
