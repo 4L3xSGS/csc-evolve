@@ -1,7 +1,7 @@
 name: PRISMA Radar PostgreSQL integration
 on:
   push:
-    branches: ['feature/prisma-maturity-radar']
+    branches: ['feature/prisma-maturity-radar', 'release/evolve-integracao']
   pull_request:
     branches: [main]
     paths: ['src/lib/prisma/**', 'src/app/api/prisma/**', 'docs/assess/prisma-radar-*-pilot-migration.sql', 'docs/assess/prisma-radar-pilot-migration.sql', 'tests/**/*prisma*', '.github/workflows/prisma-postgres.yml']

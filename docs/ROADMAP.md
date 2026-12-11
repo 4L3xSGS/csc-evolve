@@ -51,3 +51,8 @@
 ## PRISMA Maturity Radar — continuação
 
 Implementação candidata na branch feature/prisma-maturity-radar; consulte a [matriz de rastreabilidade](assess/PRISMA-RADAR-RASTREABILIDADE.md). Prioridades restantes: calibração e portão M01/Auth0 real, fechamento dos critérios parciais e aceite antes de release. Sem merge ou publicação automática.
+
+
+## Candidato consolidado de produção
+
+Branch `release/evolve-integracao`. Base PRISMA/AI-02 e planos Excel combinada com os guias, produtos, biblioteca pública e fundação vigentes. Os módulos incompletos não devem ser ativados por esta consolidação. A [auditoria e o plano de liberação](release/EVOLVE-CONSOLIDACAO-2026-12-10.md) registram a decisão para cada linha de trabalho e as etapas de backup, homologação, rollback e pós-publicação. O aceite exige uso de Auth0 e PostgreSQL reais em duas organizações, calibração do PRISMA e testes de recuperação. Sem promoção antes de todos os portões.
