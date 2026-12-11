@@ -9,9 +9,13 @@ export function calculateDimension(criteria: readonly CriterionResult[]) {
   const ids = new Set<string>();
   let applicable = 0, evaluated = 0, sum = 0;
   for (const c of criteria) {
-    if (!c.id || ids.has(c.id)) throw new Error("Invalid or duplicate criterion");
+    if (!c || typeof c.id !== "string" || !c.id.trim() || ids.has(c.id)) throw new Error("Invalid or duplicate criterion");
     ids.add(c.id);
-    if (c.status === "na" && c.approved) continue;
+    if (c.status !== "scored" && (!["ne", "na", "pending", "contradictory"].includes(c.status) || c.score !== null)) {
+      throw new Error("Invalid criterion state");
+    }
+    if (c.status === "na" && typeof c.approved !== "boolean") throw new Error("Invalid NA approval");
+    if (c.status === "na" && c.approved === true) continue;
     applicable++;
     if (c.status === "scored") {
       if (!Number.isInteger(c.score) || c.score < 0 || c.score > 6) throw new Error("Invalid criterion score");
@@ -32,7 +36,18 @@ export function calculateRadar(
   criteria: Record<DimensionId, readonly CriterionResult[]>,
   validated: boolean
 ) {
-  const dimensions = DIMENSIONS.map(id => ({ id, ...calculateDimension(criteria[id]) }));
+  if (typeof validated !== "boolean" || !criteria || Object.keys(criteria).length !== DIMENSIONS.length) throw new Error("Invalid radar input");
+  const ids = new Set<string>();
+  const dimensions = DIMENSIONS.map(id => {
+    const values = criteria[id];
+    if (!Array.isArray(values)) throw new Error("Missing dimension");
+    const dimension = calculateDimension(values);
+    for (const criterion of values) {
+      if (ids.has(criterion.id)) throw new Error("Criterion repeated across dimensions");
+      ids.add(criterion.id);
+    }
+    return { id, ...dimension };
+  });
   const complete = dimensions.every(d => d.complete && d.score !== null);
   const maturityIndex = validated && complete
     ? dimensions.reduce((sum, d) => sum + (d.score ?? 0), 0) / DIMENSIONS.length
