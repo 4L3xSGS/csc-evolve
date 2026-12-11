@@ -4,19 +4,22 @@ import { authenticateAssessReviewSession } from "../assess-review-auth0";
 import { createF1AssessAuthorizationAdapters } from "../assess-review-f1-postgres";
 import { createScopedPgTransactionRunner, type PgScopedPool } from "../assess-review-pg-runner";
 import { isId, isUuid, parseDraft, parseTargets, parseReview } from "./radar-contract";
+import { createImprovementStore } from "./improvement-postgres";
+import { buildPrismaImprovementXlsx } from "./improvement-xlsx";
+import { parsePlanInput } from "./improvement-contract";
 import { CALCULATION_VERSION } from "./catalog";
 import { createPrismaStore, RadarGateError } from "./radar-postgres";
 
 export const jsonRadar = (status: number, payload: unknown) => Response.json(payload,{status,headers:{"Cache-Control":"private, no-store"}});
 
-type Operation = { kind:"create" | "compare" } | { kind:"radar" | "history" | "targets" | "validate"; id: string };
+type Operation = { kind:"create" | "compare" } | { kind:"radar" | "history" | "targets" | "validate" | "plan" | "planAdd" | "planXlsx"; id: string };
 export async function prismaRequest(request: Request, operation: Operation) {
   if (process.env.EVOLVE_PRISMA_RADAR_PILOT_ENABLED !== "true")
     return jsonRadar(503,{error:"pilot_disabled"});
   const url = process.env.ASSESS_REVIEW_DATABASE_URL;
   const origin = process.env.ASSESS_REVIEW_ALLOWED_ORIGIN;
   if (!url || !origin?.startsWith("https://")) return jsonRadar(503,{error:"unavailable"});
-  const write = operation.kind !== "radar" && operation.kind !== "history";
+  const write = !["radar","history","plan","planXlsx"].includes(operation.kind);
   if (request.headers.get("sec-fetch-site") === "cross-site" ||
       (write && request.headers.get("origin") !== origin))
     return jsonRadar(403,{error:"origin_forbidden"});
@@ -29,6 +32,18 @@ export async function prismaRequest(request: Request, operation: Operation) {
     if (!principal) return jsonRadar(403,{error:"access_denied"});
     const calibrated = process.env.EVOLVE_PRISMA_REVIEW_CALCULATION_VERSION === CALCULATION_VERSION;
     const store = createPrismaStore(runner,principal,objective,calibrated);
+    if (operation.kind==="plan"||operation.kind==="planXlsx"){
+      if(process.env.EVOLVE_PRISMA_IMPROVEMENTS_ENABLED!=="true")return jsonRadar(503,{error:"plan_disabled"});
+      if(!isUuid(operation.id))return jsonRadar(400,{error:"assessment_invalid"});
+      const {context,items,sources}=await createImprovementStore(store,principal,objective).plan(operation.id);
+      if(operation.kind==="plan")return jsonRadar(200,{context,items,sources});
+      if(!items.length)return jsonRadar(409,{error:"no_improvements"});
+      const bytes=buildPrismaImprovementXlsx(context,items);
+      return new Response(Uint8Array.from(bytes),{headers:{
+        "Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition":'attachment; filename="PRISMA-Plano-de-Melhorias.xlsx"',
+        "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+    }
     if (operation.kind === "radar") {
       if (!isUuid(operation.id)) return jsonRadar(400,{error:"assessment_invalid"});
       return jsonRadar(200,await store.radar(operation.id));
@@ -63,6 +78,14 @@ export async function prismaRequest(request: Request, operation: Operation) {
         return jsonRadar(422,{error:"select_two_or_three_assessments"});
       const comparison=await store.compare(parsed);
       return jsonRadar(comparison.ok?200:409,comparison);
+    }
+    if(operation.kind==="planAdd"){
+      if(process.env.EVOLVE_PRISMA_IMPROVEMENTS_ENABLED!=="true")return jsonRadar(503,{error:"plan_disabled"});
+      if(!isUuid(operation.id)||!isUuid(key))return jsonRadar(400,{error:"invalid_request"});
+      const input=parsePlanInput(parsed);
+      if(!input)return jsonRadar(422,{error:"invalid_improvement"});
+      const result=await createImprovementStore(store,principal,objective).add(operation.id,key,input);
+      return jsonRadar(result.replayed?200:201,{id:result.id});
     }
     if(operation.kind==="validate"){
       if(!isUuid(operation.id)||!isUuid(key))return jsonRadar(400,{error:"invalid_request"});

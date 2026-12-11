@@ -47,3 +47,7 @@
 - [ ] Fase E — homologação funcional/visual, avaliação humana e aceite formal antes de qualquer merge/publicação.
 
 **Critério de aceite arquitetural:** nenhum agente operacional é criado/acionado em ASSESS ou MONITOR; Orchestrator justifica escolha de métodos/agentes; intervenções requerem revisão humana; toda decisão mantém evidência, tenant, ator, versão e auditoria; casos NextDrop são identificados como simulados. Este registro é decisão de arquitetura e planejamento, não evidência de implantação.
+
+## PRISMA Maturity Radar — continuação
+
+Implementação candidata na branch feature/prisma-maturity-radar; consulte a [matriz de rastreabilidade](assess/PRISMA-RADAR-RASTREABILIDADE.md). Prioridades restantes: calibração e portão M01/Auth0 real, fechamento dos critérios parciais e aceite antes de release. Sem merge ou publicação automática.

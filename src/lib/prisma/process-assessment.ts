@@ -2,7 +2,7 @@ import { CALCULATION_VERSION, MODEL_VERSION, PROCESS_CATALOG } from "./catalog";
 import { calculateRadar, type CriterionResult, type DimensionId } from "./maturity-radar";
 
 export type Observation =
-  | { id: string; status: "scored"; score: number; evidenceIds: readonly string[] }
+  | { id: string; status: "scored"; score: number; evidenceIds: readonly string[]; rationale?: string }
   | { id: string; status: "na"; score: null; rationale: string }
   | Extract<CriterionResult, { status: "ne" | "pending" | "contradictory" }>;
 

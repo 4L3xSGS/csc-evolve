@@ -15,6 +15,6 @@ export default async function PrismaRadarPage() {
       <h1 className="mt-2 text-3xl font-bold sm:text-4xl">PRISMA Maturity Radar</h1>
       <p className="mt-3 max-w-2xl text-sm text-slate-300">Registre ou consulte um rascunho de maturidade. O resultado fica em rascunho até revisão independente e calibração. Os eixos A/B não são calculados por este radar.</p>
     </header>
-    <PrismaRadarWorkspace reviewEnabled={process.env.EVOLVE_PRISMA_REVIEW_CALCULATION_VERSION===CALCULATION_VERSION} />
+    <PrismaRadarWorkspace linksEnabled={process.env.EVOLVE_PRISMA_IMPROVEMENTS_ENABLED==="true"} reviewEnabled={process.env.EVOLVE_PRISMA_REVIEW_CALCULATION_VERSION===CALCULATION_VERSION} />
   </main>;
 }

@@ -20,11 +20,33 @@ const fields = `id,case_id,scope,to_char(period_start,'YYYY-MM-DD') AS period_st
  to_char(period_end,'YYYY-MM-DD') AS period_end,model_version,calculation_version,created_by,created_at,observations`;
 const references = (rows: readonly Observation[]) => [...new Set(rows.flatMap(row => row.status === "scored" ? row.evidenceIds : []))];
 
-async function activeRefs(client: PgTransactionClient, tenant: string, objective: string, refs: string[]) {
-  if (!refs.length) return new Set<string>();
-  const {rows} = await client.query<{evidence_ref: string}>(`SELECT evidence_ref FROM public.f1_assess_objective_evidence
-   WHERE tenant_id=$1 AND objective_id=$2 AND evidence_ref=ANY($3::text[]) AND active`, [tenant, objective, refs]);
-  return new Set(rows.map(row => row.evidence_ref));
+async function lookupCaseRefs(client:PgTransactionClient,tenant:string,objective:string,caseId:string,refs:readonly string[]){
+  if(!refs.length)return new Map<string,string>();
+  const {rows}=await client.query<{ref:string;id:string}>(`SELECT e.source_ref AS ref,min(e.id) AS id
+    FROM public.evolve_evidence e JOIN public.f1_assess_objective_evidence f
+      ON f.tenant_id=e.tenant_id AND f.objective_id=e.objective_id AND f.evidence_ref=e.source_ref AND f.active
+    WHERE e.tenant_id=$1 AND e.objective_id=$2 AND e.case_id=$3 AND e.source_ref=ANY($4::text[])
+    GROUP BY e.source_ref HAVING count(*)=1`,[tenant,objective,caseId,refs]);
+  return new Map(rows.map(r=>[r.ref,r.id]));
+}
+
+async function boundRefs(client:PgTransactionClient,tenant:string,objective:string,caseId:string,assessmentId:string){
+  const {rows}=await client.query<{criterion_id:string;evidence_ref:string}>(`SELECT l.criterion_id,l.evidence_ref
+   FROM public.prisma_radar_criterion_evidence l JOIN public.evolve_evidence e
+     ON e.tenant_id=l.tenant_id AND e.objective_id=l.objective_id AND e.case_id=l.case_id AND e.id=l.evidence_id AND e.source_ref=l.evidence_ref
+   JOIN public.f1_assess_objective_evidence f
+     ON f.tenant_id=e.tenant_id AND f.objective_id=e.objective_id AND f.evidence_ref=e.source_ref AND f.active
+   WHERE l.tenant_id=$1 AND l.objective_id=$2 AND l.case_id=$3 AND l.assessment_id=$4`,[tenant,objective,caseId,assessmentId]);
+  const result=new Map<string,Set<string>>();
+  for(const {criterion_id,evidence_ref} of rows){
+    if(!result.has(criterion_id))result.set(criterion_id,new Set());
+    result.get(criterion_id)!.add(evidence_ref);
+  }
+  return result;
+}
+function supportedObservations(input:readonly Observation[],bindings:Map<string,Set<string>>){
+  return input.map((o):Observation=>o.status==="scored"&&!o.evidenceIds.every(ref=>bindings.get(o.id)?.has(ref))
+    ?{id:o.id,status:"ne",score:null}:o);
 }
 
 export function createPrismaStore(runner: PgTransactionRunner, principal: Principal, objectiveId: string, calibrationEnabled=false) {
@@ -48,16 +70,16 @@ export function createPrismaStore(runner: PgTransactionRunner, principal: Princi
   };
   const readRadar = async (client:PgTransactionClient,id:string) => {
     const row = await assessmentRow(client,id);
-    const refs = await activeRefs(client,tenantId,objectiveId,references(row.observations));
-    const evidenceByCriterion = Object.fromEntries(row.observations.flatMap(observation =>
-      observation.status === "scored" ? [[observation.id, observation.evidenceIds.filter(ref => refs.has(ref))]] : []));
+    const bindings=await boundRefs(client,tenantId,objectiveId,row.case_id,id);
+    const observations=supportedObservations(row.observations,bindings);
+    const evidenceByCriterion=Object.fromEntries(observations.flatMap(o=>o.status==="scored"?[[o.id,o.evidenceIds]]:[]));
     const rationaleByCriterion = Object.fromEntries(row.observations.flatMap(observation =>
-      observation.status === "na" ? [[observation.id,observation.rationale]] : []));
+      (observation.status === "na" || observation.status === "scored") && observation.rationale ? [[observation.id,observation.rationale]] : []));
     const review = calibrationEnabled
       ? (await client.query<{approved_na:string[]}>(`SELECT approved_na FROM public.prisma_radar_reviews
           WHERE tenant_id=$1 AND objective_id=$2 AND assessment_id=$3`,[tenantId,objectiveId,id])).rows[0]
       : undefined;
-    const score = evaluateProcess(row.observations,{activeEvidenceIds:refs,approvedNA:new Set(review?.approved_na),validated:Boolean(review)});
+    const score = evaluateProcess(observations,{activeEvidenceIds:new Set(references(observations)),approvedNA:new Set(review?.approved_na),validated:Boolean(review)});
     const status = !review ? "draft" : score.complete ? "validated" : "evidence_review_required";
     const targets = await client.query<{targets:TargetSet;id:string}>(`SELECT targets,id::text AS id FROM public.prisma_radar_target_versions
       WHERE tenant_id=$1 AND objective_id=$2 AND assessment_id=$3 ORDER BY id DESC LIMIT 1`,[tenantId,objectiveId,id]);
@@ -74,7 +96,8 @@ export function createPrismaStore(runner: PgTransactionRunner, principal: Princi
        WHERE tenant_id=$1 AND objective_id=$2 AND id=$3 AND phase='assess'`, [tenantId, objectiveId, input.processId]);
       if (lookup.rows.length !== 1) throw new RadarGateError(404, "process_not_found");
       const refs = references(input.observations);
-      if ((await activeRefs(client, tenantId, objectiveId, refs)).size !== refs.length) throw new RadarGateError(403, "evidence_forbidden");
+      const ids=await lookupCaseRefs(client,tenantId,objectiveId,input.processId,refs);
+      if(ids.size!==refs.length)throw new RadarGateError(403,"case_evidence_forbidden");
       const hash = createHash("sha256").update(JSON.stringify([MODEL_VERSION,CALCULATION_VERSION,input])).digest("hex");
       const id = randomUUID();
       const created = await client.query<{ id: string }>(`INSERT INTO public.prisma_radar_assessments
@@ -88,12 +111,30 @@ export function createPrismaStore(runner: PgTransactionRunner, principal: Princi
         if (rows[0]?.content_hash !== hash) throw new RadarGateError(409, "idempotency_conflict");
         return { id: rows[0].id, replayed: true };
       }
+      const bound = input.observations.flatMap(o=>o.status==="scored"?o.evidenceIds.map(ref=>({criterion_id:o.id,evidence_ref:ref,evidence_id:ids.get(ref)})):[]);
+      if(bound.length)await client.query(`INSERT INTO public.prisma_radar_criterion_evidence
+        (tenant_id,objective_id,case_id,assessment_id,criterion_id,evidence_ref,evidence_id)
+        SELECT $1,$2,$3,$4,b.criterion_id,b.evidence_ref,b.evidence_id
+        FROM jsonb_to_recordset($5::jsonb) AS b(criterion_id text,evidence_ref text,evidence_id text)`,
+        [tenantId,objectiveId,input.processId,id,JSON.stringify(bound)]);
       await client.query(`INSERT INTO public.evolve_audit (tenant_id,objective_id,entity_id,actor_id,event_type,payload)
         VALUES($1,$2,$3,$4,'prisma.draft.recorded',$5::jsonb)`,
       [tenantId,objectiveId,id,reviewerId,JSON.stringify({caseId:input.processId,modelVersion:MODEL_VERSION,calculationVersion:CALCULATION_VERSION})]);
+      const preliminary=evaluateProcess(input.observations,{activeEvidenceIds:new Set(refs),approvedNA:new Set(),validated:false});
+      await client.query(`INSERT INTO public.evolve_audit (tenant_id,objective_id,entity_id,actor_id,event_type,payload)
+        VALUES($1,$2,$3,$4,'prisma.calculation.preview_recorded',$5::jsonb)`,[tenantId,objectiveId,id,reviewerId,
+         JSON.stringify({modelVersion:MODEL_VERSION,calculationVersion:CALCULATION_VERSION,coverage:preliminary.coverage,
+          dimensions:preliminary.dimensions.map(({id,score,coverage})=>({id,score,coverage})),status:"draft"})]);
       return { id, replayed: false };
     }),
     radar: (id:string) => scoped(client=>readRadar(client,id)),
+    withVerifiedAssessment: <T>(id:string, action:(client:PgTransactionClient, radar:Awaited<ReturnType<typeof readRadar>>)=>Promise<T>) =>
+      scoped(async client=>{
+        if(!calibrationEnabled)throw new RadarGateError(409,"calibration_required");
+        const result=await readRadar(client,id);
+        if(result.status!=="validated")throw new RadarGateError(409,"validated_assessment_required");
+        return action(client,result);
+      }),
     compare: (ids: readonly string[]) => scoped(async client=>{
       const rows = [];
       for(const id of ids) rows.push(await readRadar(client,id));
@@ -105,10 +146,12 @@ export function createPrismaStore(runner: PgTransactionRunner, principal: Princi
       if(row.created_by===reviewerId)throw new RadarGateError(403,"independent_review_required");
       const statedNA=new Set(row.observations.filter(o=>o.status==="na").map(o=>o.id));
       if(input.approvedNA.some(id=>!statedNA.has(id)))throw new RadarGateError(422,"na_not_submitted");
-      const active=await activeRefs(client,tenantId,objectiveId,references(row.observations));
+      const currentEvidence=await boundRefs(client,tenantId,objectiveId,row.case_id,id);
+      const current=supportedObservations(row.observations,currentEvidence);
       // Calculate again on server using current evidence. No client score/coverage/approval state is accepted.
-      const candidate=evaluateProcess(row.observations,{activeEvidenceIds:active,approvedNA:new Set(input.approvedNA),validated:true});
-      if(!candidate.complete)throw new RadarGateError(422,"evidence_insufficient");
+      const candidate=evaluateProcess(current,{activeEvidenceIds:new Set(references(current)),approvedNA:new Set(input.approvedNA),validated:true});
+      if(!candidate.complete || row.observations.some(o=>o.status==="scored"&&!o.rationale?.trim()))
+        throw new RadarGateError(422,"evidence_or_rationale_insufficient");
       const write=await client.query(`INSERT INTO public.prisma_radar_reviews
        (tenant_id,objective_id,assessment_id,reviewer_id,approved_na,rationale,idempotency_key) VALUES($1,$2,$3,$4,$5::text[],$6,$7)
        ON CONFLICT(assessment_id) DO NOTHING RETURNING assessment_id`,[tenantId,objectiveId,id,reviewerId,input.approvedNA,input.rationale,key]);

@@ -80,7 +80,7 @@ test("catálogo v0.3: 4 dimensões, 12 critérios, 84 âncoras, IDs legados expl
 });
 
 const review = { activeEvidenceIds: new Set(["e-1"]), approvedNA: new Set(), validated: true };
-const full = PROCESS_CATALOG.flatMap(d => d.criteria.map(c => ({...scored(c.id, 3), evidenceIds: ["e-1"]})));
+const full = PROCESS_CATALOG.flatMap(d => d.criteria.map(c => ({...scored(c.id, 3), evidenceIds: ["e-1"], rationale:"Amostra examinada"})));
 test("critérios ausentes ou com referência não confirmada não podem homologar resultado", () => {
   assert.equal(evaluateProcess(full, review).maturityIndex, 3);
   const partial = evaluateProcess(full.slice(0, 11), review);

@@ -33,7 +33,7 @@ jobs:
       - name: Apply disposable schema
         run: |
           psql "$PG_ADMIN_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE evolve_review_runtime LOGIN NOBYPASSRLS PASSWORD 'isolated_test_only'"
-          for file in docs/assess/assess-review-f1-authorization-migration.sql tests/sql/assess-review-f1-fixtures.sql docs/architecture/evolve-f3-f6-migration.sql docs/assess/prisma-radar-pilot-migration.sql docs/assess/prisma-radar-targets-pilot-migration.sql docs/assess/prisma-radar-review-pilot-migration.sql tests/sql/prisma-radar-fixtures.sql; do
+          for file in docs/assess/assess-review-f1-authorization-migration.sql tests/sql/assess-review-f1-fixtures.sql docs/architecture/evolve-f3-f6-migration.sql docs/assess/prisma-radar-pilot-migration.sql docs/assess/prisma-radar-targets-pilot-migration.sql docs/assess/prisma-radar-review-pilot-migration.sql docs/assess/prisma-radar-evidence-pilot-migration.sql tests/sql/prisma-radar-fixtures.sql docs/architecture/evolve-a3-proposals-migration.sql docs/architecture/evolve-quality-reviewer-migration.sql docs/architecture/evolve-automation-architect-migration.sql tests/sql/nextdrop-process-designer-fixtures.sql docs/assess/prisma-radar-improvements-pilot-migration.sql tests/sql/prisma-improvements-fixtures.sql; do
             psql "$PG_ADMIN_URL" -v ON_ERROR_STOP=1 -f "$file"
           done
-      - run: node --test tests/integration/prisma-radar.pg.test.mjs
+      - run: node --test tests/integration/prisma-radar.pg.test.mjs tests/integration/prisma-improvements.pg.test.mjs

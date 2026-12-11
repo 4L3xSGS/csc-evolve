@@ -27,11 +27,11 @@ export function parseDraft(input: unknown): DraftInput | null {
     if (!object(o) || typeof o.id !== "string" || !KEYS.has(o.id) || ids.has(o.id)) return null;
     ids.add(o.id);
     if (o.status === "scored") {
-      if (!hasOnly(o, ["id", "status", "score", "evidenceIds"]) || typeof o.score !== "number" ||
+      if (!hasOnly(o, ["id", "status", "score", "evidenceIds", "rationale"]) || typeof o.score !== "number" ||
           !Number.isInteger(o.score) || o.score < 0 || o.score > 6 || !Array.isArray(o.evidenceIds) ||
           o.evidenceIds.length < 1 || o.evidenceIds.length > 6 || !o.evidenceIds.every(isId) ||
-          new Set(o.evidenceIds).size !== o.evidenceIds.length) return null;
-      normalized.push({ id: o.id, status: o.status, score: o.score, evidenceIds: [...o.evidenceIds].sort() });
+          new Set(o.evidenceIds).size !== o.evidenceIds.length || typeof o.rationale !== "string" || !o.rationale.trim() || o.rationale.trim().length > 500) return null;
+      normalized.push({ id: o.id, status: o.status, score: o.score, evidenceIds: [...o.evidenceIds].sort(), rationale:o.rationale.trim() });
     } else if (o.status === "na") {
       if (!hasOnly(o, ["id", "status", "score", "rationale"]) || o.score !== null || typeof o.rationale !== "string" ||
           !o.rationale.trim() || o.rationale.trim().length > 500) return null;

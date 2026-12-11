@@ -66,7 +66,7 @@ test("PostgreSQL 16: isolamento de registros, replay concorrente, histórico, re
   const reviewer = createPrismaStore(runner,{tenantId:"f1-tenant-a",reviewerId:"prisma-independent-reviewer"},"f1-obj-a",true);
   const calibratedAuthor = createPrismaStore(runner,{tenantId:"f1-tenant-a",reviewerId:"f1-reviewer-a"},"f1-obj-a",true);
   const complete = { ...draft, observations:Array.from({length:12},(_,i)=>({
-    id:"P"+String(i+1).padStart(2,"0"),status:"scored",score:3,evidenceIds:["f1-ev-1"]
+    id:"P"+String(i+1).padStart(2,"0"),status:"scored",score:3,evidenceIds:["f1-ev-1"],rationale:"Amostra examinada"
   })) };
   const completeA = await store.createDraft(randomUUID(),complete);
   const completeB = await store.createDraft(randomUUID(),{...complete,processId:"prisma-alpha-other"});

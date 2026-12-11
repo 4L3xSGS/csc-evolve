@@ -72,6 +72,12 @@ jobs:
           PG_RUNTIME_URL: postgresql://evolve_review_runtime:ci-runtime-only@localhost:5432/evolve_assess_test
         run: node --test tests/integration/evolve-f3-f6.pg.test.mjs
 
+      - name: Apply A3 proposals schema and least-privilege test grants
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f docs/architecture/evolve-a3-proposals-migration.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/evolve-a3-fixtures.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/evolve-a3-isolation.integration.sql
+
       - name: Next.js real HTTP NextDrop F3-F6 with isolated Auth0 mock and PostgreSQL 16
         env:
           CI: "true"

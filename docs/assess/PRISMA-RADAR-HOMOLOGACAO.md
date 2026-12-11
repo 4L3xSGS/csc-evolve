@@ -18,3 +18,5 @@ O cálculo versão `1.0-draft` usa a média simples da especificação candidata
 ## Evidência prevista para aceite
 
 `npm run test:methods` cobre CT01–CT11, fronteiras de entrada e rubrica; o teste PostgreSQL descartável cobre isolamento, idempotência, histórico, metas, revisão independente, comparação e retirada de evidência. Playwright testa o fluxo de rascunho até painel e recarga em 390 e 1.365 px com sessão simulada. Faltam calibração com avaliadores, integração AI-02/Excel e homologação com Auth0 real em duas organizações conforme M01. Sem merge na main ou publicação.
+
+**Atualização da integração:** a matriz de evidências, os estados atuais, a distinção metodológica e o roteiro de homologação estão em [PRISMA-RADAR-RASTREABILIDADE.md](PRISMA-RADAR-RASTREABILIDADE.md). A referência “não ativa nesta entrega” descreve o checkpoint original do PR #96, antes do vínculo desenvolvido na continuação da branch.
