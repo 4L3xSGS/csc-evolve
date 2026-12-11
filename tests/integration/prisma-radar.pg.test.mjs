@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import pg from "pg";
+import ts from "typescript";
+const files = new Map();
+function load(path) {
+  if (files.has(path.href)) return files.get(path.href);
+  const code = readFileSync(path,"utf8");
+  const {outputText} = ts.transpileModule(code,{ compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
+  const exp = {};
+  new Function("exports","require",outputText)(exp, name => name === "node:crypto"
+    ? {createHash: createHashImpl, randomUUID} : load(new URL(name+".ts",path)));
+  files.set(path.href,exp);
+  return exp;
+}
+import { createHash as createHashImpl } from "node:crypto";
+const root = new URL("../../src/lib/",import.meta.url);
+const { createScopedPgTransactionRunner } = load(new URL("assess-review-pg-runner.ts",root));
+const { createPrismaStore } = load(new URL("prisma/radar-postgres.ts",root));
+const runtime = new pg.Pool({connectionString:process.env.PG_RUNTIME_URL});
+const admin = new pg.Pool({connectionString:process.env.PG_ADMIN_URL});
+const runner = createScopedPgTransactionRunner(runtime);
+const a = {tenantId:"f1-tenant-a",reviewerId:"f1-reviewer-a"};
+const b = {tenantId:"f1-tenant-b",reviewerId:"f1-reviewer-b"};
+const store = createPrismaStore(runner,a,"f1-obj-a");
+const foreign = createPrismaStore(runner,b,"f1-obj-a");
+const draft = { processId:"prisma-alpha",scope:"Turno A",periodStart:"2026-11-01",periodEnd:"2026-11-30",
+  observations:[{id:"P01",status:"scored",score:0,evidenceIds:["f1-ev-1"]}] };
+test.after(async()=>{ await runtime.end();await admin.end(); });
+
+test("PostgreSQL 16: isolamento de registros, replay concorrente, histórico, revogação e auditoria", async () => {
+  const key = randomUUID();
+  const [a,b] = await Promise.all([store.createDraft(key,draft),store.createDraft(key,draft)]);
+  assert.equal(a.id,b.id);
+  assert.deepEqual([a.replayed,b.replayed].sort(),[false,true]);
+  assert.equal((await store.radar(a.id)).dimensions[0].score,0);
+  assert.equal((await store.radar(a.id)).maturityIndex,null);
+  assert.equal((await store.radar(a.id)).dimensions[0].coverage,1/3);
+  const targetKey=randomUUID();
+  const target = await store.setTargets(a.id,targetKey,{D01:3,D02:4});
+  assert.equal((await store.setTargets(a.id,targetKey,{D01:3,D02:4})).version,target.version);
+  await assert.rejects(()=>store.setTargets(a.id,targetKey,{D01:4}),{status:409});
+  await assert.rejects(()=>foreign.setTargets(a.id,randomUUID(),{D01:4}),{status:404});
+  assert.equal((await store.radar(a.id)).dimensions[0].gap,3);
+  assert.equal((await store.radar(a.id)).dimensions[1].gap,null);
+  await store.setTargets(a.id,randomUUID(),{D01:0});
+  assert.equal((await store.radar(a.id)).dimensions[0].target,0);
+  assert.equal((await admin.query("SELECT count(*)::int as n FROM prisma_radar_target_versions WHERE assessment_id=$1",[a.id])).rows[0].n,2);
+  await assert.rejects(()=>store.createDraft(key,{ ...draft,scope:"Escopo alterado" }),{status:409});
+  await assert.rejects(()=>foreign.radar(a.id),{status:404});
+  await assert.rejects(()=>foreign.compare([a.id,a.id]),{status:404});
+  assert.deepEqual((await foreign.history(draft.processId)).items,[]);
+  await assert.rejects(()=>foreign.createDraft(randomUUID(),draft),{status:404});
+  await assert.rejects(()=>store.createDraft(randomUUID(), {...draft,observations:[{...draft.observations[0],evidenceIds:["f1-ev-b"]}]}),{status:403});
+  const newer = await store.createDraft(randomUUID(),{...draft,scope:"Turno B",periodStart:"2026-12-01",periodEnd:"2026-12-09"});
+  assert.notEqual(newer.id,a.id);
+  const history = await store.history(draft.processId);
+  assert.deepEqual(new Set(history.items.map(x=>x.assessmentId)),new Set([a.id,newer.id]));
+  assert.equal(history.items[0].scope,"Turno B");
+  const audit = await admin.query("SELECT count(*)::int AS n FROM evolve_audit WHERE entity_id=$1 AND event_type='prisma.draft.recorded'",[a.id]);
+  assert.equal(audit.rows[0].n,1);
+  await assert.rejects(()=>runtime.query("UPDATE prisma_radar_assessments SET scope='outra'"),{code:"42501"});
+  assert.equal((await runtime.query("SELECT count(*)::int AS n FROM prisma_radar_assessments")).rows[0].n,0);
+  const reviewer = createPrismaStore(runner,{tenantId:"f1-tenant-a",reviewerId:"prisma-independent-reviewer"},"f1-obj-a",true);
+  const calibratedAuthor = createPrismaStore(runner,{tenantId:"f1-tenant-a",reviewerId:"f1-reviewer-a"},"f1-obj-a",true);
+  const complete = { ...draft, observations:Array.from({length:12},(_,i)=>({
+    id:"P"+String(i+1).padStart(2,"0"),status:"scored",score:3,evidenceIds:["f1-ev-1"],rationale:"Amostra examinada"
+  })) };
+  const completeA = await store.createDraft(randomUUID(),complete);
+  const completeB = await store.createDraft(randomUUID(),{...complete,processId:"prisma-alpha-other"});
+  const reviewInput={rationale:"Amostras e critérios conferidos no ensaio",approvedNA:[]};
+  await assert.rejects(()=>store.validate(completeA.id,randomUUID(),reviewInput),{status:409});
+  await assert.rejects(()=>calibratedAuthor.validate(completeA.id,randomUUID(),reviewInput),{status:403});
+  await assert.rejects(()=>reviewer.validate(a.id,randomUUID(),reviewInput),{status:422});
+  const reviewKey=randomUUID();
+  assert.equal((await reviewer.validate(completeA.id,reviewKey,reviewInput)).replayed,false);
+  assert.equal((await reviewer.validate(completeA.id,reviewKey,reviewInput)).replayed,true);
+  await assert.rejects(()=>reviewer.validate(completeA.id,randomUUID(),reviewInput),{status:409});
+  await reviewer.validate(completeB.id,randomUUID(),reviewInput);
+  assert.equal((await reviewer.radar(completeA.id)).maturityIndex,3);
+  assert.equal((await reviewer.compare([completeA.id,completeB.id])).ok,true);
+  assert.equal((await store.radar(completeA.id)).maturityIndex,null);
+  await admin.query("UPDATE f1_assess_objective_evidence SET active=false WHERE tenant_id='f1-tenant-a' AND evidence_ref='f1-ev-1'");
+  const revoked = await store.radar(a.id);
+  assert.equal(revoked.dimensions[0].score,null);
+  assert.equal((await reviewer.radar(completeA.id)).status,"evidence_review_required");
+  assert.equal((await reviewer.compare([completeA.id,completeB.id])).reason,"validation_required");
+  assert.equal(revoked.dimensions[0].criteria[0].status,"ne");
+  await admin.query("UPDATE f1_assess_objective_reviewers SET active=false WHERE tenant_id='f1-tenant-a' AND objective_id='f1-obj-a'");
+  await assert.rejects(()=>store.radar(a.id),{status:403});
+});

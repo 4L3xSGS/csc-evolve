@@ -1,0 +1,39 @@
+name: PRISMA Radar PostgreSQL integration
+on:
+  push:
+    branches: ['feature/prisma-maturity-radar']
+  pull_request:
+    branches: [main]
+    paths: ['src/lib/prisma/**', 'src/app/api/prisma/**', 'docs/assess/prisma-radar-*-pilot-migration.sql', 'docs/assess/prisma-radar-pilot-migration.sql', 'tests/**/*prisma*', '.github/workflows/prisma-postgres.yml']
+permissions:
+  contents: read
+jobs:
+  prisma-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: isolated_test_only
+          POSTGRES_DB: prisma_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d prisma_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PG_ADMIN_URL: postgresql://postgres:isolated_test_only@localhost:5432/prisma_test
+      PG_RUNTIME_URL: postgresql://evolve_review_runtime:isolated_test_only@localhost:5432/prisma_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Apply disposable schema
+        run: |
+          psql "$PG_ADMIN_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE evolve_review_runtime LOGIN NOBYPASSRLS PASSWORD 'isolated_test_only'"
+          for file in docs/assess/assess-review-f1-authorization-migration.sql tests/sql/assess-review-f1-fixtures.sql docs/architecture/evolve-f3-f6-migration.sql docs/assess/prisma-radar-pilot-migration.sql docs/assess/prisma-radar-targets-pilot-migration.sql docs/assess/prisma-radar-review-pilot-migration.sql docs/assess/prisma-radar-evidence-pilot-migration.sql tests/sql/prisma-radar-fixtures.sql docs/architecture/evolve-a3-proposals-migration.sql docs/architecture/evolve-quality-reviewer-migration.sql docs/architecture/evolve-automation-architect-migration.sql tests/sql/nextdrop-process-designer-fixtures.sql docs/assess/prisma-radar-improvements-pilot-migration.sql tests/sql/prisma-improvements-fixtures.sql; do
+            psql "$PG_ADMIN_URL" -v ON_ERROR_STOP=1 -f "$file"
+          done
+      - run: node --test tests/integration/prisma-radar.pg.test.mjs tests/integration/prisma-improvements.pg.test.mjs
