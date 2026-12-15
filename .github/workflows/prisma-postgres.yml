@@ -34,7 +34,7 @@ jobs:
       - name: Apply disposable schema
         run: |
           psql "$PG_ADMIN_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE evolve_review_runtime LOGIN NOBYPASSRLS PASSWORD 'isolated_test_only'"
-          for file in docs/assess/assess-review-f1-authorization-migration.sql tests/sql/assess-review-f1-fixtures.sql docs/architecture/evolve-f3-f6-migration.sql docs/assess/prisma-radar-pilot-migration.sql docs/assess/prisma-radar-targets-pilot-migration.sql docs/assess/prisma-radar-review-pilot-migration.sql docs/assess/prisma-radar-evidence-pilot-migration.sql tests/sql/prisma-radar-fixtures.sql docs/architecture/evolve-a3-proposals-migration.sql docs/architecture/evolve-quality-reviewer-migration.sql docs/architecture/evolve-automation-architect-migration.sql tests/sql/nextdrop-process-designer-fixtures.sql docs/assess/prisma-radar-improvements-pilot-migration.sql tests/sql/prisma-improvements-fixtures.sql; do
+          for file in docs/assess/assess-review-f1-authorization-migration.sql tests/sql/assess-review-f1-fixtures.sql docs/architecture/evolve-f3-f6-migration.sql docs/assess/prisma-radar-pilot-migration.sql docs/assess/prisma-radar-targets-pilot-migration.sql docs/assess/prisma-radar-review-pilot-migration.sql docs/assess/prisma-radar-evidence-pilot-migration.sql tests/sql/prisma-radar-fixtures.sql docs/architecture/evolve-a3-proposals-migration.sql docs/architecture/evolve-quality-reviewer-migration.sql docs/architecture/evolve-automation-architect-migration.sql tests/sql/nextdrop-process-designer-fixtures.sql docs/assess/prisma-radar-improvements-pilot-migration.sql tests/sql/prisma-improvements-fixtures.sql docs/architecture/evolve-cycle-lineage-migration.sql db/migrations/20261019_evolve_library_documents.sql docs/architecture/evolve-deliveries-migration.sql tests/sql/deliveries-fixtures.sql; do
             psql "$PG_ADMIN_URL" -v ON_ERROR_STOP=1 -f "$file"
           done
       - name: Exercise the PRISMA workspace on mobile and desktop before revocation tests
@@ -46,4 +46,5 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' \
             -keyout "$RUNNER_TEMP/prisma-local.key" -out "$RUNNER_TEMP/prisma-local.crt"
           npx playwright test --config playwright.prisma-local.config.mjs
+      - run: node --test tests/integration/deliveries.pg.test.mjs
       - run: node --test tests/integration/prisma-radar.pg.test.mjs tests/integration/prisma-improvements.pg.test.mjs
