@@ -15,6 +15,7 @@ export default async function WorkspacePage() {
     <div className="flex flex-wrap gap-4">
       <Link className="rounded-xl bg-teal-400 px-5 py-3 font-semibold text-slate-950" href="/operacoes">Abrir demonstração</Link>
       {process.env.EVOLVE_PRISMA_RADAR_PILOT_ENABLED === "true" && <Link className="rounded-xl border border-teal-300/50 px-5 py-3" href="/workspace/prisma">Abrir Radar PRISMA (piloto)</Link>}
+      {process.env.EVOLVE_DELIVERY_ENABLED === "true" && <Link className="rounded-xl border border-teal-300/50 px-5 py-3" href="/workspace/entregas">Entregas e revisão</Link>}
       <a className="rounded-xl border border-white/20 px-5 py-3" href="/auth/logout">Sair com segurança</a>
     </div>
   </main>;

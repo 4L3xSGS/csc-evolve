@@ -10,7 +10,7 @@ if (process.env.CI !== "true" || process.env.VERCEL || process.env.EVOLVE_PRISMA
 
 export default defineConfig({
   testDir: "./tests/browser",
-  testMatch: "prisma-maturity-workspace.spec.mjs",
+  testMatch: ["prisma-maturity-workspace.spec.mjs","prisma-deliveries.spec.mjs"],
   timeout: 90_000,
   workers: 1,
   retries: 0,
@@ -29,6 +29,7 @@ export default defineConfig({
       AUTH0_SECRET:"0".repeat(64), APP_BASE_URL:origin, ASSESS_REVIEW_ALLOWED_ORIGIN:origin,
       ASSESS_REVIEW_DATABASE_URL:runtime, EVOLVE_PRISMA_RADAR_PILOT_ENABLED:"true",
       EVOLVE_PRISMA_REVIEW_CALCULATION_VERSION:"", EVOLVE_PRISMA_IMPROVEMENTS_ENABLED:"false",
+      EVOLVE_DELIVERY_ENABLED:"true",EVOLVE_PRIVATE_LIBRARY_ENABLED:"true",EVOLVE_MONITOR_OPTIMIZE_HTTP_ENABLED:"true",
     },
   },
 });

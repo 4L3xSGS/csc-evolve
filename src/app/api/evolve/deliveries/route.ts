@@ -42,7 +42,7 @@ export async function POST(request:Request){
    reviewVersion:process.env.EVOLVE_PRISMA_REVIEW_CALCULATION_VERSION,optimize:process.env.EVOLVE_MONITOR_OPTIMIZE_HTTP_ENABLED==="true",
    model:process.env.EVOLVE_OPTIMIZE_LOCAL_ENABLED==="true"
   },input));
-  if("bytes" in result)return new Response(new Uint8Array(result.bytes),{headers:{...headers,"content-type":result.type,
+  if("bytes" in result&&result.bytes&&result.type&&result.filename)return new Response(new Uint8Array(result.bytes),{headers:{...headers,"content-type":result.type,
    "content-security-policy":"sandbox","content-disposition":'attachment; filename="'+result.filename+'"'}});
   return Response.json(result,{headers});
  }catch(e){
