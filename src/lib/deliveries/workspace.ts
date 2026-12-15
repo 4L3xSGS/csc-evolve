@@ -1,3 +1,4 @@
+import {handoff} from "./handoff";
 import {isDeepStrictEqual} from "node:util";
 import type {PgTransactionClient,PgTransactionRunner} from "../assess-review-postgres";
 import {createPrismaStore} from "../prisma/radar-postgres";
@@ -72,6 +73,11 @@ export async function workspace(client:PgTransactionClient,actor:Actor,flags:Fla
   const {rows}=await client.query(`SELECT DISTINCT ON (stream) stream,revision FROM public.evolve_deliveries
     WHERE tenant_id=$1 AND objective_id=$2 AND case_id=$3 ORDER BY stream,revision DESC`,scope);
   return {title:currentCase.title,sources:await sources(),streams:rows,history:flags.radar?(await radar.history(caseId)).items:[]};
+ }
+ if(op.startsWith("handoff.")){
+  check(flags.optimize,"Fluxo de Monitor indisponível.",404);
+  await lock();
+  return handoff(client,scope,a,p,(await versions("A05"))[0],await sources(),record,audit);
  }
  if(op.startsWith("product.")){
   keys("code expected entries refs assessment id rationale outcome");
@@ -185,8 +191,10 @@ export async function workspace(client:PgTransactionClient,actor:Actor,flags:Fla
   isDeepStrictEqual(result.sources,latest.payload.sources)&&result.scenario===latest.payload.scenario&&result.assumption===latest.payload.assumption,
   "Parecer substituído ou fontes alteradas. Refaça a análise.",409);
  check(result.reference,"Colete outra medição antes de propor.",409);
+ const receipt=(await client.query("SELECT 1 FROM public.evolve_current_handoffs WHERE tenant_id=$1 AND objective_id=$2 AND case_id=$3 AND metric_id=$4",[...scope,metric])).rows;
+ check(receipt.length===1,"Vincule a iniciativa e obtenha o aceite da entrega antes de propor.",409);
  const rationale="Parecer "+latest.id+" · "+latest.payload.steps.at(-1)!.result;
- await client.query(`INSERT INTO public.evolve_optimizations(id,tenant_id,objective_id,case_id,observation_id,rationale,decision,created_by)
-   VALUES($1,$2,$3,$4,$5,$6,'proposed',$7)`,[latest.id,...scope,result.measurement,rationale,a]);
+ await client.query(`INSERT INTO public.evolve_optimizations(id,tenant_id,objective_id,case_id,observation_id,rationale,decision,created_by,report_id)
+   VALUES($1,$2,$3,$4,$5,$6,'proposed',$7,$8)`,[latest.id,...scope,result.measurement,rationale,a,latest.id]);
  await audit(latest.id,"optimization.proposed",{metric,observation:result.measurement});return {id:latest.id};
 }

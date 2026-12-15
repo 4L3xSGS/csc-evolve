@@ -18,3 +18,9 @@ INSERT INTO evolve_metrics(id,tenant_id,objective_id,case_id,name,unit,baseline,
 INSERT INTO evolve_observations(id,tenant_id,objective_id,metric_id,value,source_ref,measured_at,created_by)
  VALUES('old-test','f1-tenant-a','f1-obj-a','kpi-tests',10,'delivery-prior',now()-interval '2 days','f1-reviewer-a'),
  ('new-test','f1-tenant-a','f1-obj-a','kpi-tests',8,'delivery-ref',now()-interval '1 day','f1-reviewer-a');
+GRANT SELECT,INSERT ON public.evolve_metric_acceptances TO evolve_review_runtime;
+GRANT SELECT ON public.evolve_actions,public.evolve_current_handoffs TO evolve_review_runtime;
+GRANT UPDATE (status,version) ON public.evolve_actions TO evolve_review_runtime;
+GRANT UPDATE (decision,version) ON public.evolve_optimizations TO evolve_review_runtime;
+INSERT INTO evolve_actions(id,tenant_id,objective_id,case_id,description,owner_id,created_by)
+ VALUES('action-test','f1-tenant-a','f1-obj-a','delivery-case','Verificar fila','responsavel','f1-reviewer-a');

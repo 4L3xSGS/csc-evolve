@@ -38,3 +38,7 @@ export function lines(code:Product,value:unknown){
 }
 export const cents=(s:string)=>Math.round(Number(s.replace(",","."))*100);
 export type Download={bytes:Uint8Array;type:string;filename:string};
+export const handoffLabels={
+ design:"Desenho futuro (TO-BE)",risks:"Risco e controle",change:"Mudança e responsáveis",test:"Teste realizado e resultado",
+ success:"Critério de sucesso",formula:"Fórmula do indicador",window:"Janela e frequência",quality:"Fonte e verificação da qualidade",
+};

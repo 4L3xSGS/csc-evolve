@@ -131,9 +131,33 @@ test("Optimize traces five roles, drops invalid references and requires review",
  const propose={...args,op:"optimize.propose",report:result.id};
  await toggle("delivery-prior",false);
  try{await assert.rejects(()=>send(propose),{status:409});}finally{await toggle("delivery-prior",true);}
+ await assert.rejects(()=>send(propose),{status:409});
+ const {opportunity}=await send({op:"handoff.list"});
+ const details=Object.fromEntries(Object.keys(load(new URL("deliveries/contract.ts",lib)).handoffLabels).map(k=>[k,"Ensaio de "+k]));
+ const handoff={op:"handoff.submit",action:"action-test",metric:"kpi-tests",opportunity:opportunity.id,position:0,delivery:"delivery-case-ref",details};
+ await assert.rejects(()=>send({...handoff,position:1}),{status:409});
+ await assert.rejects(()=>send({...handoff,delivery:"prisma-e1"}),{status:409});
+ const receipt=await send(handoff);
+ const review={op:"handoff.review",id:receipt.id,outcome:"approved",rationale:"Entrega e evidência verificadas."};
+ await assert.rejects(()=>send(review),{status:409});
+ await send(review,reviewer);
+ assert.equal((await send({op:"handoff.list"})).metrics[0].linked,true);
+ await assert.rejects(()=>send(handoff),{status:409});
  await send(propose);
  assert.equal((await admin.query("SELECT decision FROM evolve_optimizations WHERE id=$1",[result.id])).rows[0].decision,"proposed");
  await assert.rejects(()=>send(propose));
+ const visible=(who,sql)=>runner.transaction(who.tenantId,who.reviewerId,async c=>{
+  await c.query("SELECT set_config('app.objective_id',$1,true)",[objective]);
+  return (await c.query(sql,[result.id])).rows.length;
+ });
+ const approve="UPDATE evolve_optimizations SET decision='approved' WHERE id=$1 RETURNING id";
+ await assert.rejects(()=>visible(a,approve),/row-level security/);
+ await toggle("delivery-prior",false);
+ try{
+  assert.equal(await visible(reviewer,"SELECT id FROM evolve_optimizations WHERE id=$1"),0);
+  assert.equal(await visible(reviewer,approve),0);
+ }finally{await toggle("delivery-prior",true);}
+ assert.equal(await visible(reviewer,approve),1);
  const only=(await admin.query("SELECT * FROM evolve_observations WHERE id='new-test'")).rows[0];
  const single=await advise([{...only,target:"5",direction:"decrease",unit:"dias",target_met:false}],null,null);
  assert.equal(single.strategy,"measure");assert.equal(single.steps.length,2);
