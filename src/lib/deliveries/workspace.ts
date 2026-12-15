@@ -1,3 +1,4 @@
+import {benefits} from "./benefits";
 import {handoff} from "./handoff";
 import {isDeepStrictEqual} from "node:util";
 import type {PgTransactionClient,PgTransactionRunner} from "../assess-review-postgres";
@@ -73,6 +74,12 @@ export async function workspace(client:PgTransactionClient,actor:Actor,flags:Fla
   const {rows}=await client.query(`SELECT DISTINCT ON (stream) stream,revision FROM public.evolve_deliveries
     WHERE tenant_id=$1 AND objective_id=$2 AND case_id=$3 ORDER BY stream,revision DESC`,scope);
   return {title:currentCase.title,sources:await sources(),streams:rows,history:flags.radar?(await radar.history(caseId)).items:[]};
+ }
+ if(op.startsWith("benefit.")){
+  check(flags.optimize,"Monitor indisponível.",404);await lock();
+  const latest=(await versions("A07"))[0];
+  const plan=latest?.outcome==="approved"&&await active(latest.payload,await sources())?latest:undefined;
+  return benefits(client,scope,a,p,plan,audit);
  }
  if(op.startsWith("handoff.")){
   check(flags.optimize,"Fluxo de Monitor indisponível.",404);
@@ -171,6 +178,15 @@ export async function workspace(client:PgTransactionClient,actor:Actor,flags:Fla
   return record("calibration",(last?.revision??0)+1,{pair,mode:p.mode,sample,prior:p.prior,decisions:decisions(pair,p.decisions)});
  }
  check(flags.optimize,"Optimize indisponível.",404);
+ if(op==="optimize.read"){
+  keys("report");const id=uuid(p.report);
+  const {rows}=await client.query<{payload:Awaited<ReturnType<typeof advise>>;decision:string}>(`SELECT d.payload,o.decision
+   FROM public.evolve_deliveries d JOIN public.evolve_optimizations o ON o.tenant_id=d.tenant_id
+    AND o.objective_id=d.objective_id AND o.case_id=d.case_id AND o.report_id=d.id
+   WHERE d.tenant_id=$1 AND d.objective_id=$2 AND d.case_id=$3 AND d.stream='optimize' AND d.id=$4`,[...scope,id]);
+  check(rows.length,"Parecer ou fontes indisponíveis.",404);
+  await audit(id,"optimization.read");return {...rows[0].payload,id,decision:rows[0].decision};
+ }
  if(op==="optimize.list"){
   keys();const {rows}=await client.query(`SELECT DISTINCT metric_id,name,unit FROM public.evolve_active_measurements
     WHERE tenant_id=$1 AND objective_id=$2 AND case_id=$3 ORDER BY name,metric_id LIMIT 200`,scope);return {items:rows};

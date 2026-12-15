@@ -111,11 +111,15 @@ test("library authorization, immutable versions, content integrity, audit, rollb
    assert.equal((await c.query("SELECT * FROM evolve_library_content")).rows.length,0);
   });
  }
+ const cite={...read,op:"library.cite",term:"abc"};
+ await assert.rejects(()=>run(reviewer,cite),{status:404});
+ const citation=await run(a,cite);
+ assert.equal(citation.line,1);assert.equal(citation.excerpt,"abc");assert.match(citation.checksum,/^[0-9a-f]{64}$/);
  const add={op:"library.version",id,expected:1,file:{...file,base64:"ZGVm"}};
  await run(a,add);await assert.rejects(()=>run(a,add),{status:409});
  assert.equal((await run(a,read)).bytes.toString(),"abc");
  assert.equal((await run(a,{...read,version:2})).bytes.toString(),"def");
- assert.equal((await admin.query("SELECT * FROM evolve_library_audit WHERE document_id=$1",[id])).rows.length,4);
+ assert.equal((await admin.query("SELECT * FROM evolve_library_audit WHERE document_id=$1",[id])).rows.length,5);
  await admin.query("UPDATE evolve_library_content SET content='xyz' WHERE storage_key IN (SELECT storage_key FROM evolve_library_versions WHERE document_id=$1 AND version=1)",[id]);
  await assert.rejects(()=>run(a,read),/integrity/);
  await assert.rejects(()=>runner.transaction(a.tenantId,a.reviewerId,async c=>{await workspace(c,a,flags,create);throw Error("rollback");}),/rollback/);
@@ -151,9 +155,12 @@ test("Optimize traces five roles, drops invalid references and requires review",
   return (await c.query(sql,[result.id])).rows.length;
  });
  const approve="UPDATE evolve_optimizations SET decision='approved' WHERE id=$1 RETURNING id";
+ const inspect={op:"optimize.read",report:result.id};
+ assert.deepEqual((await send(inspect,reviewer)).steps,result.steps);
  await assert.rejects(()=>visible(a,approve),/row-level security/);
  await toggle("delivery-prior",false);
  try{
+  await assert.rejects(()=>send(inspect,reviewer),{status:404});
   assert.equal(await visible(reviewer,"SELECT id FROM evolve_optimizations WHERE id=$1"),0);
   assert.equal(await visible(reviewer,approve),0);
  }finally{await toggle("delivery-prior",true);}
@@ -166,4 +173,19 @@ test("Optimize traces five roles, drops invalid references and requires review",
  const state={met:false,history:false,improves:false,tested:false};
  assert.equal((await classify(state,["measure"],reply("measure"))).strategy,"measure");
  await assert.rejects(()=>classify(state,["measure"],reply("pilot")));
+});
+test("estimated, realized and independently verified benefits remain separate",async()=>{
+ const {business,measurements}=await send({op:"benefit.list"});
+ assert.equal(measurements.length,2);
+ const claim={op:"benefit.record",observation:"new-test",event:"EV-001",actual:"18,25",business:business.id,position:0};
+ const {id}=await send(claim);
+ await assert.rejects(()=>send({...claim,event:"ev-001",observation:"old-test"}),{code:"23505"});
+ await assert.rejects(()=>send({...claim,event:"EV-002"}),{code:"23505"});
+ const validate={op:"benefit.validate",id,rationale:"Conferido com o registro de ensaio"};
+ await assert.rejects(()=>send(validate),{status:403});
+ await send(validate,reviewer);await assert.rejects(()=>send(validate,reviewer),{status:409});
+ const {items}=await send({op:"benefit.list"});
+ assert.equal(items[0].expected_cents,"1934");assert.equal(items[0].actual_cents,"1825");assert.equal(items[0].validated,true);
+ await toggle("delivery-ref",false);
+ try{assert.equal((await send({op:"benefit.list"})).items.length,0);}finally{await toggle("delivery-ref",true);}
 });

@@ -6,12 +6,14 @@ import {Assess} from "./assess";
 import {Calibration} from "./calibration";
 import {Optimize} from "./optimize";
 import {Receipt} from "./handoff";
+import {Benefits} from "./benefits";
+import {References} from "./citations";
 import {Library} from "./library";
 type Features={library:boolean;radar:boolean;optimize:boolean;model:boolean};
 export function DeliveryWorkspace(flags:Features){
  const [tab,setTab]=useState("Assess"),[context,setContext]=useState<Context|null>(null),[data,setData]=useState<Data|null>(null);
  const task=useTask();
- const tabs=["Assess",...(flags.radar?["Calibração"]:[]),...(flags.optimize?["Execute e Monitor","Optimize"]:[]),...(flags.library?["Biblioteca privada"]:[])];
+ const tabs=["Assess",...(flags.radar?["Calibração"]:[]),...(flags.optimize?["Execute e Monitor","Benefícios","Optimize"]:[]),...(flags.library?["Biblioteca privada"]:[])];
  const session=data&&context?{context,data,reload:async()=>setData(await api<Data>({...context,op:"open"}))}:null;
  return <div className="space-y-5 text-sm text-slate-100">
   <nav className="flex flex-wrap gap-2" aria-label="Áreas de revisão">{tabs.map(t=>
@@ -33,7 +35,7 @@ export function DeliveryWorkspace(flags:Features){
      <label>Caso de Assess<input className={input} required name="caseId"/></label></div>
     <button disabled={task.busy} className={solid}>Abrir caso</button>{task.feedback}
    </form>}
-   {session&&(tab==="Assess"?<Assess {...session}/>:tab==="Calibração"?<Calibration {...session}/>:tab==="Execute e Monitor"?<Receipt {...session}/>:<Optimize {...session} model={flags.model}/>)}
+   {session&&(tab==="Assess"?<Assess {...session}/>:tab==="Calibração"?<Calibration {...session}/>:tab==="Execute e Monitor"?<Receipt {...session}/>:tab==="Benefícios"?<Benefits context={session.context}/>:<><Optimize {...session} model={flags.model}/>{flags.library&&<References/>}</>)}
   </>}
  </div>;
 }

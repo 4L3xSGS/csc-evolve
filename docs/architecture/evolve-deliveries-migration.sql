@@ -121,4 +121,43 @@ CREATE POLICY supported_report ON public.evolve_optimizations AS RESTRICTIVE USI
      AND m.source_ref=src->>'ref' AND m.value::text=src->>'value'))));
 CREATE POLICY independent_report ON public.evolve_optimizations AS RESTRICTIVE FOR UPDATE WITH CHECK (
  report_id IS NULL OR decision<>'approved' OR created_by<>current_setting('app.actor_id',true));
+CREATE TABLE public.evolve_benefit_reviewers (
+ tenant_id text NOT NULL,objective_id text NOT NULL,actor_id text NOT NULL,PRIMARY KEY(tenant_id,objective_id,actor_id)
+);
+ALTER TABLE public.evolve_benefit_reviewers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.evolve_benefit_reviewers FORCE ROW LEVEL SECURITY;
+CREATE POLICY finance_self ON public.evolve_benefit_reviewers FOR SELECT USING (
+ tenant_id=current_setting('app.tenant_id',true) AND objective_id=current_setting('app.objective_id',true)
+ AND actor_id=current_setting('app.actor_id',true));
+CREATE TABLE public.evolve_benefits (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),tenant_id text NOT NULL,objective_id text NOT NULL,case_id text NOT NULL,
+ observation_id text NOT NULL,business_id uuid NOT NULL,scenario text NOT NULL,event_key text NOT NULL,
+ expected_cents bigint NOT NULL CHECK(expected_cents>=0),actual_cents bigint NOT NULL,author text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(),validator text,rationale text,validated_at timestamptz,
+ CHECK((validator IS NULL AND rationale IS NULL AND validated_at IS NULL) OR
+       (validator IS NOT NULL AND validator<>author AND rationale IS NOT NULL AND length(trim(rationale))>0 AND validated_at IS NOT NULL)),
+ UNIQUE(tenant_id,event_key),UNIQUE(tenant_id,observation_id),
+ FOREIGN KEY(tenant_id,objective_id,business_id) REFERENCES public.evolve_delivery_reviews(tenant_id,objective_id,id),
+ FOREIGN KEY(tenant_id,objective_id,observation_id) REFERENCES public.evolve_observations(tenant_id,objective_id,id)
+);
+ALTER TABLE public.evolve_benefits ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.evolve_benefits FORCE ROW LEVEL SECURITY;
+CREATE POLICY supported_claim ON public.evolve_benefits USING (
+ tenant_id=current_setting('app.tenant_id',true) AND objective_id=current_setting('app.objective_id',true)
+ AND EXISTS(SELECT 1 FROM public.evolve_active_measurements m JOIN public.evolve_current_handoffs h USING(tenant_id,objective_id,case_id,metric_id)
+   WHERE m.tenant_id=evolve_benefits.tenant_id AND m.objective_id=evolve_benefits.objective_id AND m.case_id=evolve_benefits.case_id
+   AND m.observation_id=evolve_benefits.observation_id)
+ AND EXISTS(SELECT 1 FROM public.evolve_deliveries d JOIN public.evolve_delivery_reviews r USING(tenant_id,objective_id,id)
+   WHERE d.tenant_id=evolve_benefits.tenant_id AND d.objective_id=evolve_benefits.objective_id AND d.case_id=evolve_benefits.case_id
+    AND d.id=business_id AND d.stream='A07' AND r.outcome='approved'
+    AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(d.payload->'refs') src WHERE NOT EXISTS(
+      SELECT 1 FROM public.evolve_evidence e JOIN public.f1_assess_objective_evidence f ON f.tenant_id=e.tenant_id
+       AND f.objective_id=e.objective_id AND f.evidence_ref=e.source_ref AND f.active
+       WHERE e.tenant_id=d.tenant_id AND e.objective_id=d.objective_id AND e.case_id=d.case_id
+         AND e.id=src->>'id' AND e.source_ref=src->>'ref'))));
+CREATE POLICY claim_owner ON public.evolve_benefits AS RESTRICTIVE FOR INSERT WITH CHECK(
+ author=current_setting('app.actor_id',true) AND validator IS NULL);
+CREATE POLICY financial_review ON public.evolve_benefits AS RESTRICTIVE FOR UPDATE USING (
+ validator IS NULL AND author<>current_setting('app.actor_id',true)
+ AND EXISTS(SELECT 1 FROM public.evolve_benefit_reviewers)) WITH CHECK (validator=current_setting('app.actor_id',true));
 COMMIT;

@@ -73,14 +73,26 @@ export async function library(client:PgTransactionClient,tenantId:string,actorId
    ORDER BY updated_at DESC,id LIMIT 21 OFFSET $4`,[tenantId,actorId,p.query.trim(),p.offset]);
   return {items:rows.slice(0,20),more:rows.length>20,canWrite:grant.can_write};
  }
- if(p.op==="library.download"){
-  fields(p,"op id version");const id=uuid(p.id);
+ if(p.op==="library.download"||p.op==="library.cite"){
+  fields(p,p.op==="library.cite"?"op id version term":"op id version");const id=uuid(p.id);
   check(typeof p.version==="number"&&Number.isSafeInteger(p.version)&&p.version>0);
   const metadata=await deps.versions.getVersion(tenantId,id,p.version);
   check(metadata,"Versão indisponível.",404);
   const bytes=await downloadDocumentVersion(deps,principal,id,p.version);
   await client.query(`INSERT INTO public.evolve_library_audit(tenant_id,id,document_id,actor_id,action,accessed_version)
    VALUES($1,$2,$3,$4,'accessed',$5)`,[tenantId,randomUUID(),id,actorId,p.version]);
+  if(p.op==="library.cite"){
+   check(metadata.mimeType==="text/plain","Para localizar um trecho, selecione uma versão TXT.");
+   const term=str(p.term,120);
+   check(term.length>=3,"Use pelo menos três caracteres.");
+   const content=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+   const start=content.indexOf(term);
+   check(start>=0,"Trecho literal ausente nesta versão.",404);
+   const line=content.slice(0,start).split("\n").length;
+   const doc=await deps.documents.get(tenantId,id);check(doc,"Documento indisponível.",404);
+   return {id,title:doc.title,version:p.version,line,checksum:metadata.checksumSha256,
+    excerpt:content.slice(Math.max(0,start-100),start+term.length+100)};
+  }
   return {bytes,type:metadata.mimeType,filename:"Documento-v"+p.version+(metadata.mimeType==="application/pdf"?".pdf":".txt")} satisfies Download;
  }
  check(grant.can_write,"Sem permissão de escrita.",403);

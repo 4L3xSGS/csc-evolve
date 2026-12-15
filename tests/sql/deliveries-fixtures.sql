@@ -24,3 +24,7 @@ GRANT UPDATE (status,version) ON public.evolve_actions TO evolve_review_runtime;
 GRANT UPDATE (decision,version) ON public.evolve_optimizations TO evolve_review_runtime;
 INSERT INTO evolve_actions(id,tenant_id,objective_id,case_id,description,owner_id,created_by)
  VALUES('action-test','f1-tenant-a','f1-obj-a','delivery-case','Verificar fila','responsavel','f1-reviewer-a');
+GRANT SELECT ON public.evolve_benefit_reviewers TO evolve_review_runtime;
+GRANT SELECT,INSERT ON public.evolve_benefits TO evolve_review_runtime;
+GRANT UPDATE (validator,rationale,validated_at) ON public.evolve_benefits TO evolve_review_runtime;
+INSERT INTO evolve_benefit_reviewers VALUES ('f1-tenant-a','f1-obj-a','prisma-independent-reviewer');
