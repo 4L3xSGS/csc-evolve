@@ -42,7 +42,7 @@ Legenda: **T** evidência técnica; **P** parcial, não aprovado no aceite; **A*
 | CA18 | Acessibilidade | Texto e elementos nativos; falta teste assistivo manual e aceite nos dois temas | P |
 | CA19 | Até três processos | Motor/SQL e overlay; gate de compatibilidade; falta aceite com dados reais | T |
 | CA20 | Incompatibilidade sinalizada | Processo/escopo/versão/aplicabilidade e comunicado na interface | T |
-| CA21 | Evolução do mesmo processo | Comparação temporal em duas janelas; falta homologar uma série real comparável | P |
+| CA21 | Evolução do mesmo processo | Consulta de até 50 registros com estado atualizado de revisão e evidências, indicação de versão incompatível e comparação de duas janelas. Falta homologar uma série real comparável | P |
 | CA22 | Metas por dimensão | Registros append-only; meta zero aceita | T |
 | CA23 | Gap de maturidade | Meta − atual; nulo se sem nota; positivo e negativo testados | T |
 | CA24 | Origem das evidências | Vínculo por critério e evidência normalizado com FK de caso; justificativa preservada; legado sem vínculo fica sem nota | T |
@@ -53,7 +53,7 @@ Legenda: **T** evidência técnica; **P** parcial, não aprovado no aceite; **A*
 | CA29 | Auditoria de cálculo/validação/publicação | Eventos de proposta, cálculo preliminar, revisão, metas e plano; publicação ainda não homologada | P |
 | CA30 | Idempotência e consistência | Replay, conflito e gravação auditada; falta aceite dos fluxos no ambiente real | P |
 
-## Sequência para homologação real
+## Sequência para homologação real após a conclusão do desenvolvimento
 
 1. Usar preview HTTPS protegido de uma configuração de staging aprovada. Não aproveitar credenciais ou banco de produção. Confirmar callback/logout exatos no Auth0, duas identidades de teste autorizadas com organizações diferentes e nenhum papel de administração usado durante o teste.
 2. Provisionar PostgreSQL isolado e funções distintas de migração e execução. A função web usa grants mínimos e não pode ser proprietária, superusuária ou `BYPASSRLS`. Aplicar F1, F3–F6, A3/Quality/Architecture e as cinco migrações PRISMA. Fixtures do repositório não são dados de homologação real.

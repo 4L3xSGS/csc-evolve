@@ -67,10 +67,10 @@ test("PG16 F5 rejects unregistered evidence and rolls back",async()=>{
  assert.equal(r.rows[0].n,0);
 });
 test("PG16 F6 persists only a proposed optimization, with audit",async()=>{
- assert.equal(await monitoring.proposeOptimization(principal,{id:"evolve-new-opt",caseId:"evolve-approved-a",rationale:"Review SLA recovery"}),"evolve-new-opt");
+ assert.equal(await monitoring.proposeOptimization(principal,{id:"evolve-new-opt",caseId:"evolve-approved-a",observationId:"evolve-new-observation",rationale:"Review SLA recovery"}),"evolve-new-opt");
  const r=await admin.query("SELECT decision FROM evolve_optimizations WHERE id='evolve-new-opt'");
  assert.equal(r.rows[0].decision,"proposed");
- await assert.rejects(monitoring.proposeOptimization(principal,{id:"evolve-denied-opt",caseId:"evolve-draft-a",rationale:"Not approved"}));
+ await assert.rejects(monitoring.proposeOptimization(principal,{id:"evolve-denied-opt",caseId:"evolve-draft-a",observationId:"evolve-new-observation",rationale:"Not approved"}));
 });
 
 test("PG16 F3 persists only authorized evidence with its case",async()=>{
@@ -109,10 +109,10 @@ test("NextDrop integrated F3→F4→F5→F6→F3 with fixture-only human decisio
  assert.equal(await adapter.createExecuteAction(principal,{id:actionId,caseId,description:"Improve NextDrop routing and receiving",ownerId:principal.actorId}),actionId);
  assert.equal(await monitoring.createMetric(principal,{id:metricId,caseId,name:"On-time SLA",unit:"%",baseline:86,target:95,direction:"increase"}),metricId);
  assert.equal(await monitoring.recordObservation(principal,{id:observationId,metricId,value:90,sourceRef:"evolve-observation-source",measuredAt:"2026-11-09T12:00:00Z"}),observationId);
- assert.equal(await monitoring.proposeOptimization(principal,{id:proposalId,caseId,rationale:"Measured SLA 90% remains below target 95%; reassess bottlenecks"}),proposalId);
+ assert.equal(await monitoring.proposeOptimization(principal,{id:proposalId,caseId,observationId,rationale:"Measured SLA 90% remains below target 95%; reassess bottlenecks"}),proposalId);
  const before=await admin.query("SELECT decision FROM evolve_optimizations WHERE id=$1",[proposalId]);
  assert.equal(before.rows[0].decision,"proposed");
- // Fixture-only human decision, with explicit audit. Production approval service remains pending.
+ // Fixture-only decision with explicit audit.
  const optimizationClient=await admin.connect();
  await optimizationClient.query("BEGIN");
  try{
@@ -121,7 +121,7 @@ test("NextDrop integrated F3→F4→F5→F6→F3 with fixture-only human decisio
   await optimizationClient.query("INSERT INTO evolve_audit(tenant_id,objective_id,entity_id,actor_id,event_type,payload) VALUES($1,$2,$3,$4,$5,$6::jsonb)",[principal.tenantId,principal.objectiveId,proposalId,"ci-fixture-human-reviewer","optimize.proposal.approved",JSON.stringify({testFixture:true})]);
   await optimizationClient.query("COMMIT");
  }catch(e){await optimizationClient.query("ROLLBACK");throw e;}finally{optimizationClient.release();}
- assert.equal(await adapter.createAssessCase(principal,{id:nextCaseId,title:"NextDrop: next ASSESS iteration",evidenceRefs:["evolve-observation-source"]}),nextCaseId);
+ assert.equal(await adapter.createAssessCase(principal,{id:nextCaseId,sourceOptimizationId:proposalId,title:"NextDrop: next ASSESS iteration",evidenceRefs:["evolve-observation-source"]}),nextCaseId);
  const audit=await admin.query("SELECT entity_id,event_type,actor_id FROM evolve_audit WHERE entity_id=ANY($1::text[]) ORDER BY id",[ [caseId,actionId,metricId,observationId,proposalId,nextCaseId] ]);
  assert.deepEqual(audit.rows.map(r=>r.event_type),[
   "assess.case.created","assess.case.approved","execute.action.created",
@@ -154,7 +154,7 @@ test("NextDrop HTTP F3→F4→F5→F6 persists through real PostgreSQL with simu
  assert.equal(denied.status,403);
  const missing=await admin.query("SELECT count(*)::int AS n FROM evolve_actions WHERE id='nextdrop-http-early'");
  assert.equal(missing.rows[0].n,0);
- // Human decision is simulated only in disposable fixture; HTTP approval is not implemented.
+ // Fixture-only setup. The Next.js HTTP suite exercises the actual review route.
  await admin.query("UPDATE evolve_cases SET status='approved' WHERE id='nextdrop-http-case'");
  const a=await handleEvolveF3F4Post(httpRequest("execute.create",{id:"nextdrop-http-action",caseId:"nextdrop-http-case",description:"Optimize receiving",ownerId:principal.actorId}),f34);
  assert.equal(a.status,201);
@@ -162,7 +162,7 @@ test("NextDrop HTTP F3→F4→F5→F6 persists through real PostgreSQL with simu
  assert.equal(m.status,201);
  const o=await handleMonitorOptimizePost(httpRequest("monitor.observation.record",{id:"nextdrop-http-obs",metricId:"nextdrop-http-sla",value:90,sourceRef:"evolve-observation-source",measuredAt:"2026-11-09T12:00:00Z"}),f56);
  assert.equal(o.status,201);
- const p=await handleMonitorOptimizePost(httpRequest("optimize.proposal.create",{id:"nextdrop-http-opt",caseId:"nextdrop-http-case",rationale:"SLA 90 below 95 target"}),f56);
+ const p=await handleMonitorOptimizePost(httpRequest("optimize.proposal.create",{id:"nextdrop-http-opt",caseId:"nextdrop-http-case",observationId:"nextdrop-http-obs",rationale:"SLA 90 below 95 target"}),f56);
  assert.equal(p.status,201);
  assert.equal((await p.json()).requiresHumanApproval,true);
  assert.equal((await admin.query("SELECT decision FROM evolve_optimizations WHERE id='nextdrop-http-opt'")).rows[0].decision,"proposed");
@@ -207,8 +207,20 @@ test("NextDrop human F3/F6 decisions persist, audit, reject stale versions and i
  assert.equal(approved.status,200);assert.deepEqual(await approved.json(),{status:"approved",version:2});
  assert.equal((await handleEvolveHumanReviewPost(reviewRequest(input),reviewDeps)).status,409);
  assert.equal(await adapter.createExecuteAction(principal,{id:"nextdrop-review-action",caseId:"nextdrop-review-case",description:"Fix routing",ownerId:principal.actorId}),"nextdrop-review-action");
- await monitoring.proposeOptimization(principal,{id:"nextdrop-review-opt",caseId:"nextdrop-review-case",rationale:"SLA below target"});
+ await monitoring.createMetric(principal,{id:"review-delay",caseId:"nextdrop-review-case",name:"Espera",unit:"min",baseline:null,target:7.5,direction:"decrease"});
+ await monitoring.recordObservation(principal,{id:"review-reading",metricId:"review-delay",value:7.25,sourceRef:"evolve-observation-source",measuredAt:"2026-11-09T12:00:00Z"});
+ await monitoring.proposeOptimization(principal,{id:"nextdrop-review-opt",caseId:"nextdrop-review-case",observationId:"review-reading",rationale:"Preservar a redução de espera"});
+ const trace=await monitoring.traceOptimization(principal,"nextdrop-review-opt");
+ assert.equal(trace.targetMet,true);
+ assert.equal(trace.delta,"-0.25");
+ assert.equal(trace.baseline,null);
+ assert.equal(trace.direction,"decrease");
+ await assert.rejects(monitoring.traceOptimization({...principal,tenantId:"f1-tenant-b",actorId:"f1-reviewer-b"},"nextdrop-review-opt"));
+ await assert.rejects(monitoring.proposeOptimization(principal,{id:"cross-case",caseId:"evolve-approved-a",observationId:"review-reading",rationale:"Outro processo"}));
+ await assert.rejects(monitoring.proposeOptimization(principal,{id:"missing",caseId:"nextdrop-review-case",rationale:"Sem medição"}));
+ await assert.rejects(monitoring.traceOptimization(principal,"evolve-opt-a"));
  const opt={phase:"optimize",entityId:"nextdrop-review-opt",decision:"request_evidence",expectedVersion:1,rationale:"Need a second observation",evidenceRefs:["evolve-observation-source"]};
+ assert.equal((await handleEvolveHumanReviewPost(reviewRequest({...opt,decision:"approve",evidenceRefs:["f1-ev-1"]}),reviewDeps)).status,409);
  assert.equal((await handleEvolveHumanReviewPost(reviewRequest(opt),reviewDeps)).status,200);
  assert.equal((await handleEvolveHumanReviewPost(reviewRequest({...opt,expectedVersion:2,decision:"approve"}),reviewDeps)).status,200);
  assert.equal((await admin.query("SELECT decision,version FROM evolve_optimizations WHERE id='nextdrop-review-opt'")).rows[0].decision,"approved");

@@ -26,22 +26,41 @@ test("real Next.js HTTP: NextDrop F3/F6 human review, F1 and audit in PG16",asyn
  assert.equal((await post("lifecycle",{operation:"execute.create",id:actionId,caseId,description:"Improve routing",ownerId:"f1-reviewer-a"})).status,201);
  assert.equal((await post("monitor-optimize",{operation:"monitor.metric.create",id:metricId,caseId,name:"SLA",unit:"percent",baseline:86,target:95,direction:"increase"})).status,201);
  assert.equal((await post("monitor-optimize",{operation:"monitor.observation.record",id:observationId,metricId,value:90,sourceRef:"evolve-observation-source",measuredAt:"2026-11-09T12:00:00Z"})).status,201);
- assert.equal((await post("monitor-optimize",{operation:"optimize.proposal.create",id:optId,caseId,rationale:"SLA below 95% target"})).status,201);
+ assert.equal((await post("monitor-optimize",{operation:"optimize.proposal.create",id:optId,caseId,observationId,rationale:"SLA below 95% target"})).status,201);
  const proposal={phase:"optimize",entityId:optId,decision:"request_evidence",expectedVersion:1,rationale:"Require additional evidence",evidenceRefs:["evolve-observation-source"]};
+ const trace=()=>post("monitor-optimize",{operation:"optimize.trace",id:optId});
+ const reassessId="nextdrop-next-http-reassess";
+ const restart={operation:"assess.create",id:reassessId,sourceOptimizationId:optId,title:"Novo diagnóstico"};
+ assert.equal((await post("lifecycle",restart)).status,403);
+ const pending=await trace();
+ assert.equal(pending.status,200);
+ assert.deepEqual(pending.body.trace,{id:optId,caseId,rationale:"SLA below 95% target",decision:"proposed",version:1,
+  metricId,observationId,name:"SLA",unit:"percent",baseline:"86",target:"95",direction:"increase",value:"90",
+  delta:"-5",targetMet:false,sourceRef:"evolve-observation-source",measuredAt:"2026-11-09T12:00:00.000Z",nextCases:[]});
  assert.deepEqual(await post("human-review",proposal),{status:200,body:{status:"needs_evidence",version:2}});
  assert.deepEqual(await post("human-review",{...proposal,decision:"approve",expectedVersion:2}),{status:200,body:{status:"approved",version:3}});
  assert.equal((await post("human-review",{...proposal,decision:"approve",expectedVersion:2})).status,409);
- // The approved OPTIMIZE decision authorizes a new ASSESS iteration.
- // This verifies the actual HTTP loop; structural lineage is checked separately.
- const reassessId="nextdrop-next-http-reassess";
- const optimized=await admin.query("SELECT decision,version,case_id FROM evolve_optimizations WHERE id=$1",[optId]);
- assert.deepEqual(optimized.rows[0],{decision:"approved",version:3,case_id:caseId});
- assert.equal((await post("lifecycle",{operation:"assess.create",id:reassessId,
-  title:"NextDrop ASSESS iteration after approved optimization "+optId,
-  evidenceRefs:["evolve-observation-source"]})).status,201);
- const nextCase=await admin.query("SELECT status,phase,version,title FROM evolve_cases WHERE id=$1",[reassessId]);
- assert.deepEqual(nextCase.rows[0],{status:"draft",phase:"assess",version:1,
-  title:"NextDrop ASSESS iteration after approved optimization "+optId});
+ // The reference is validated server-side. A title is never parsed as a link.
+ const toggle=active=>admin.query("UPDATE f1_assess_objective_evidence SET active=$1 WHERE tenant_id='f1-tenant-a' AND objective_id='f1-obj-a' AND evidence_ref='evolve-observation-source'",[active]);
+ await toggle(false);
+ try {
+  assert.equal((await trace()).status,403);
+  assert.equal((await post("lifecycle",restart)).status,403);
+  assert.equal((await admin.query("SELECT 1 FROM evolve_cases WHERE id=$1",[reassessId])).rowCount,0);
+ } finally {await toggle(true);}
+ assert.equal((await post("lifecycle",restart)).status,201);
+ const nextCase=await admin.query("SELECT status,phase,version,title,source_optimization_id FROM evolve_cases WHERE id=$1",[reassessId]);
+ assert.deepEqual(nextCase.rows[0],{status:"draft",phase:"assess",version:1,title:"Novo diagnóstico",source_optimization_id:optId});
+ assert.deepEqual((await admin.query("SELECT source_ref FROM evolve_evidence WHERE case_id=$1",[reassessId])).rows,
+  [{source_ref:"evolve-observation-source"}]);
+ const current=(await trace()).body.trace;
+ assert.equal(current.decision,"approved");
+ assert.equal(current.version,3);
+ assert.deepEqual(current.nextCases,[reassessId]);
+ const event=await admin.query("SELECT payload FROM evolve_audit WHERE entity_id=$1 AND event_type='optimize.proposal.created'",[optId]);
+ assert.deepEqual(event.rows[0].payload,{caseId,metricId,observationId,value:90,target:95,delta:-5,targetMet:false,direction:"increase"});
+ const source=await admin.query("SELECT payload FROM evolve_audit WHERE entity_id=$1 AND event_type='assess.case.created'",[reassessId]);
+ assert.equal(source.rows[0].payload.sourceOptimizationId,optId);
  const nextReview={phase:"assess",entityId:reassessId,decision:"request_evidence",expectedVersion:1,
   rationale:"Review next iteration baseline",evidenceRefs:["evolve-observation-source"]};
  assert.deepEqual(await post("human-review",nextReview),{status:200,body:{status:"draft",version:2}});

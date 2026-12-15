@@ -56,3 +56,24 @@ Implementação candidata na branch feature/prisma-maturity-radar; consulte a [m
 ## Candidato consolidado de produção
 
 Branch `release/evolve-integracao`. Base PRISMA/AI-02 e planos Excel combinada com os guias, produtos, biblioteca pública e fundação vigentes. Os módulos incompletos não devem ser ativados por esta consolidação. A [auditoria e o plano de liberação](release/EVOLVE-CONSOLIDACAO-2026-12-10.md) registram a decisão para cada linha de trabalho e as etapas de backup, homologação, rollback e pós-publicação. O aceite exige uso de Auth0 e PostgreSQL reais em duas organizações, calibração do PRISMA e testes de recuperação. Sem promoção antes de todos os portões.
+
+## Ordem de desenvolvimento definida em 15/12/2026
+
+Concluir e integrar o escopo funcional do EVOLVE e do PRISMA antes da ativação dos serviços externos. Trabalhar no PR #97, com testes em ambientes locais e descartáveis. A verificação em provedores reais e a decisão de publicação ficam para a etapa final. Não solicitar ativação com base apenas no sucesso do CI.
+
+| Frente | Entrega na integração | O que ainda exige comprovação ou desenvolvimento |
+|---|---|---|
+| Assess e evidências | Cadastro, autorização F1 e revisão | Fechar os oito produtos A01–A08 com persistência, fontes, versões, aprovação e exportação |
+| PRISMA | Histórico e radar aplicam a mesma revisão, versão e evidência atual. A troca de contexto limpa os resultados | Calibrar a rubrica com avaliações independentes, registrar o aceite de método e concluir a matriz dos 30 critérios |
+| Execute | Pilotos supervisionados, AI-02 no cenário NextDrop e planos Excel | Completar a cadeia de IDs entre oportunidade, proposta, iniciativa, entregas e indicador. Verificar o restante do escopo autorizado do AI-02 |
+| Monitor e Optimize | Medição vinculada à proposta, desvio, decisão e retorno ao Assess com evidência | Fechar janelas e qualidade das fontes, benefícios validados e agentes de Optimize no escopo aprovado |
+| Biblioteca, guias e governança | Catálogo público, guias e verificações de navegação | Completar os controles e fluxos privados previstos, revisar observabilidade, acessibilidade e regressão integrada |
+
+### Como verificar o retorno ao Assess
+
+Em banco descartável, aplicar a [migração de origem da medição](architecture/evolve-cycle-lineage-migration.sql) após a migração F3–F6. A aplicação requer leitura da visão com as permissões do usuário de execução. Usar o mesmo objetivo autorizado em todas as etapas.
+
+1. Vincular a proposta de Optimize ao identificador de uma medição de Monitor do diagnóstico aprovado. O servidor obtém o indicador, a direção e a fonte ativa. O desvio é o realizado menos a meta. Quando a direção é reduzir, um valor menor ou igual à meta indica que ela foi atingida.
+2. Em **Consultar e revisar proposta**, conferir a fonte, o valor, a meta e a versão. A decisão humana exige justificativa. A aprovação exige a fonte ativa da própria medição.
+3. Depois da aprovação, consultar novamente e escolher **Preparar novo diagnóstico**. O envio explícito cria um rascunho e associa a evidência da medição. A consulta da proposta lista os diagnósticos derivados. Um título semelhante ou uma proposta antiga sem medição não estabelecem esse vínculo.
+4. Conferir os testes de isolamento, revogação e auditoria na [integração HTTP](../tests/integration/evolve-next-server-http.pg.test.mjs). O navegador testa a interação com respostas controladas. O ensaio HTTP usa servidor Next.js e PostgreSQL 16 descartável com identidade de teste.

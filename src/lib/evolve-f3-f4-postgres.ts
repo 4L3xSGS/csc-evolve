@@ -3,7 +3,7 @@ import type { PgScopedPool } from "./assess-review-pg-runner";
 import type { EvolveScope } from "./evolve-lifecycle";
 const valid = (x: unknown): x is string => typeof x === "string" && x.trim().length > 0 && x.length <= 256;
 export interface F1EvolvePrincipal extends EvolveScope { auth0Subject: string; }
-export interface CaseDraft { id: string; title: string; evidenceRefs?: readonly string[]; }
+export interface CaseDraft { id: string; title: string; sourceOptimizationId?:string; evidenceRefs?: readonly string[]; }
 export interface ActionDraft { id: string; caseId: string; description: string; ownerId: string; dueAt?: string | null; }
 export function createEvolveF3F4Postgres(pool: PgScopedPool) {
   async function scoped<T>(p: F1EvolvePrincipal, fn: (client: Awaited<ReturnType<PgScopedPool["connect"]>>) => Promise<T>): Promise<T> {
@@ -34,20 +34,34 @@ export function createEvolveF3F4Postgres(pool: PgScopedPool) {
     async createAssessCase(p: F1EvolvePrincipal, draft: CaseDraft) {
       if (!draft || !valid(draft.id) || !valid(draft.title) || (draft.evidenceRefs !== undefined && (!Array.isArray(draft.evidenceRefs) || draft.evidenceRefs.length > 50 || !draft.evidenceRefs.every(valid) || new Set(draft.evidenceRefs).size !== draft.evidenceRefs.length))) throw Error("Invalid case");
       return scoped(p, async c => {
-        const evidenceRefs = draft.evidenceRefs ?? [];
+        const evidenceRefs = [...(draft.evidenceRefs ?? [])];
+        if (draft.sourceOptimizationId !== undefined) {
+          if(!valid(draft.sourceOptimizationId))throw Error("Invalid origin");
+          const source=await c.query<{source_ref:string}>(`SELECT m.source_ref
+            FROM public.evolve_optimizations o JOIN public.evolve_active_measurements m
+              ON m.tenant_id=o.tenant_id AND m.objective_id=o.objective_id
+              AND m.case_id=o.case_id AND m.observation_id=o.observation_id
+            WHERE o.tenant_id=$1 AND o.objective_id=$2 AND o.id=$3 AND o.decision='approved'`,
+            [p.tenantId,p.objectiveId,draft.sourceOptimizationId]);
+          if(source.rows.length!==1)throw Error("Approved optimization with active evidence required");
+          const ref=source.rows[0].source_ref;
+          if(!evidenceRefs.includes(ref))evidenceRefs.push(ref);
+          if(evidenceRefs.length>50)throw Error("Too many evidence references");
+        }
         if (evidenceRefs.length) {
           const verified = await c.query<{matches:number}>(`SELECT count(DISTINCT evidence_ref)::int AS matches FROM f1_assess_objective_evidence WHERE tenant_id=$1 AND objective_id=$2 AND evidence_ref=ANY($3::text[]) AND active=true`,[p.tenantId,p.objectiveId,evidenceRefs]);
           if (verified.rows[0]?.matches !== evidenceRefs.length) throw Error("Evidence not authorized");
         }
         const r=await c.query<{id:string}>(`INSERT INTO evolve_cases
-          (id,tenant_id,objective_id,title,phase,status,created_by)
-          VALUES ($1,$2,$3,$4,'assess','draft',$5) RETURNING id`,
-          [draft.id,p.tenantId,p.objectiveId,draft.title,p.actorId]);
+          (id,tenant_id,objective_id,title,phase,status,created_by,source_optimization_id)
+          VALUES ($1,$2,$3,$4,'assess','draft',$5,$6) RETURNING id`,
+          [draft.id,p.tenantId,p.objectiveId,draft.title,p.actorId,draft.sourceOptimizationId??null]);
         for (const ref of evidenceRefs) {
           await c.query(`INSERT INTO evolve_evidence(id,tenant_id,objective_id,case_id,source_ref,captured_at,created_by) VALUES($1,$2,$3,$4,$5,now(),$6)`,[`${draft.id}:${ref}`,p.tenantId,p.objectiveId,draft.id,ref,p.actorId]);
         }
-        await c.query(`INSERT INTO evolve_audit (tenant_id,objective_id,entity_id,actor_id,event_type)
-          VALUES ($1,$2,$3,$4,'assess.case.created')`,[p.tenantId,p.objectiveId,draft.id,p.actorId]);
+        await c.query(`INSERT INTO evolve_audit (tenant_id,objective_id,entity_id,actor_id,event_type,payload)
+          VALUES ($1,$2,$3,$4,'assess.case.created',$5::jsonb)`,[p.tenantId,p.objectiveId,draft.id,p.actorId,
+            JSON.stringify({sourceOptimizationId:draft.sourceOptimizationId})]);
         return r.rows[0]?.id ?? null;
       });
     },

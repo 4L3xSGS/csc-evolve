@@ -65,6 +65,7 @@ jobs:
       - name: Apply F3-F6 shared migration and test fixtures to disposable PostgreSQL 16
         run: |
           psql -X -v ON_ERROR_STOP=1 -f docs/architecture/evolve-f3-f6-migration.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/architecture/evolve-cycle-lineage-migration.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/sql/evolve-f3-f6-fixtures.sql
       - name: Verify F3-F6 persistence, RLS, metrics and optimization in PostgreSQL 16
         env:
@@ -99,7 +100,8 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true; cat /tmp/evolve-next-http.log' EXIT
           for attempt in $(seq 1 60); do
-            if curl --silent --fail http://127.0.0.1:3217/workspace >/dev/null; then break; fi
+            if curl --silent --fail --max-time 3 http://127.0.0.1:3217/ >/dev/null; then break; fi
             sleep 2
           done
+          curl --silent --fail --max-time 5 http://127.0.0.1:3217/ >/dev/null
           timeout 120s node --test tests/integration/evolve-next-server-http.pg.test.mjs

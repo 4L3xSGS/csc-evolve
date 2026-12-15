@@ -1,11 +1,13 @@
 # Homologação real: Auth0, PostgreSQL, F1 e PRISMA
 
-**Impedimento prioritário:** `EVOLVE authentication is not configured` é HTTP 503 de configuração **antes** do login. Não é erro de senha, nem se resolve liberando a rota pública. O build READY confirma implantação do código, não sessão, banco, permissões ou ativação do piloto.
+**Etapa final, após a conclusão do desenvolvimento integrado do EVOLVE e do PRISMA.**
+
+ `EVOLVE authentication is not configured` é HTTP 503 de configuração **antes** do login. Não é erro de senha, nem se resolve liberando a rota pública. O build READY confirma implantação do código, não sessão, banco, permissões ou ativação do piloto.
 
 ## Configuração exclusiva de homologação
 
-1. Confirmar uma aplicação **Regular Web Application** do Auth0 autorizada para teste e a origem HTTPS estável do **preview protegido** de `feature/prisma-maturity-radar`. Registrar `<origem>/auth/callback` em Allowed Callback URLs e a origem exata em Allowed Logout URLs, sem curinga. O projeto usa SDK v4 e rotas `/auth/*`; não usar as rotas antigas `/api/auth/*` em callbacks.
-2. Na Vercel, escopo somente **Preview**, branch `feature/prisma-maturity-radar`, configurar `APP_BASE_URL` e `ASSESS_REVIEW_ALLOWED_ORIGIN` com a mesma origem. Configurar `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` e `AUTH0_SECRET` (32 bytes aleatórios em hexadecimal). Nunca enviar chaves, cookies ou strings de banco por chat, issues ou commits. Não reutilizar segredos da produção. Evitar configurar a origem por host de requisição ou URL efêmera.
+1. Confirmar uma aplicação **Regular Web Application** do Auth0 autorizada para teste e a origem HTTPS estável do **preview protegido** de `release/evolve-integracao`. Registrar `<origem>/auth/callback` em Allowed Callback URLs e a origem exata em Allowed Logout URLs, sem curinga. O projeto usa SDK v4 e rotas `/auth/*`; não usar as rotas antigas `/api/auth/*` em callbacks.
+2. Na Vercel, escopo somente **Preview**, branch `release/evolve-integracao`, configurar `APP_BASE_URL` e `ASSESS_REVIEW_ALLOWED_ORIGIN` com a mesma origem. Configurar `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` e `AUTH0_SECRET` (32 bytes aleatórios em hexadecimal). Nunca enviar chaves, cookies ou strings de banco por chat, issues ou commits. Não reutilizar segredos da produção. Evitar configurar a origem por host de requisição ou URL efêmera.
 3. Confirmar o PostgreSQL de homologação com TLS e identidades de migração e runtime separadas. O login web usa `ASSESS_REVIEW_DATABASE_URL` do runtime restrito, sem superusuário, propriedade ou bypass de RLS. Aplicar migrações F1, F3–F6, A3/Quality/Architecture e PRISMA em ordem no banco aprovado, sem aplicar fixtures de CI. Criar duas identidades de teste Auth0 autorizadas e vincular a organizações distintas no F1. As duas precisam de escopos e casos de avaliação próprios para verificar a separação. Não assumir acesso por e-mail ou metadados do usuário.
 4. Habilitar `EVOLVE_PRISMA_RADAR_PILOT_ENABLED=true` somente após configuração e verificação dos pré-requisitos. Habilitar melhorias apenas quando as dependências estiverem disponíveis. Manter `EVOLVE_PRISMA_REVIEW_CALCULATION_VERSION` vazia até o aceite metodológico. Verificar o novo preview do ramo, sem promover para produção nem reduzir a proteção da Vercel.
 
