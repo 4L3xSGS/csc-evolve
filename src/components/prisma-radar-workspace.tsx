@@ -18,6 +18,12 @@ const button = "rounded-lg bg-teal-800 px-4 py-2 text-sm font-semibold text-whit
 const levels = ["0","1","2","3","4","5","6","ne","pending","contradictory","na"] as const;
 const labels: Record<string,string> = { ne:"NE · evidência insuficiente", pending:"Pendente", contradictory:"Evidência contraditória", na:"NA · revisão necessária",
   validated:"Homologado", no_evidence:"Sem evidências", not_applicable:"Não aplicável", partial:"Parcial", awaiting_validation:"Aguardando validação" };
+const historyLabels: Record<History[number]["status"],string> = {
+  draft:"Rascunho", validated:"Homologado", evidence_review_required:"Revisar evidências",
+  version_not_supported:"Versão incompatível",
+};
+const historyLabel=(row: History[number], index:number) =>
+  `Registro ${index} · ${historyLabels[row.status]} · ${row.scope} · ${row.periodStart} a ${row.periodEnd}`;
 const number = (n: number,d=2) => n.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
 const center=128, radius=87;
 const vectors=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -79,7 +85,7 @@ function Radar({value}: {value:RadarView}) {
           {d.target!==null && <p className="my-2 text-xs">Meta: {number(d.target)} · Diferença para a meta: {d.gap===null ? "sem nota atual" : number(d.gap)}</p>}
           <ul className="space-y-2 text-sm">
             {d.criteria.map((criterion,j)=><li className="break-words" key={criterion.id}>
-              <b>{criterion.id} · {PROCESS_CATALOG[i].criteria[j].name}</b>: {criterion.status==="scored" ? criterion.score : labels[criterion.status]}
+              <b>{criterion.id} · {PROCESS_CATALOG[i].criteria[j].name}</b>: {criterion.status==="scored" ? criterion.score : criterion.status==="na" && criterion.approved ? "NA · aprovado" : labels[criterion.status]}
               {(criterion.status==="na" || criterion.status==="scored") && value.rationaleByCriterion[criterion.id] && <div className="text-xs">Justificativa: {value.rationaleByCriterion[criterion.id]}</div>}
               {value.evidenceByCriterion[criterion.id]?.length>0 && <div className="text-xs">Referências ativas: {value.evidenceByCriterion[criterion.id].join(", ")}</div>}
             </li>)}
@@ -125,8 +131,19 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
   const pendingTarget=useRef<{assessmentId:string;payload:string;key:string}|null>(null);
   const pendingWrite=useRef<{payload:string;key:string}|null>(null);
 
+  function clearResults() {
+    setHistory([]);setRadar(null);setComparison(null);setTemporal(null);setLoadedKey("");
+  }
+  function changeContext() {
+    clearResults();setNotice("");setObservations({});
+    pendingWrite.current=null;pendingReview.current=null;pendingTarget.current=null;
+  }
   async function query(path:string, init?:RequestInit) {
     const response = await fetch(`${path}?objectiveId=${encodeURIComponent(objective)}`,init);
+    if(response.status===401 || response.status===403) {
+      changeContext();
+      throw Error("Acesso ou evidência não autorizada para o objetivo.");
+    }
     if(response.status===409) {
       const failure=await response.json();
       throw Error(failure.reason==="validation_required" ? "Compare somente avaliações homologadas e com evidências ativas." :
@@ -134,7 +151,6 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
         "A operação não está disponível para esta avaliação.");
     }
     if (!response.ok) throw Error(response.status===503 ? "Piloto indisponível." :
-      response.status===403 ? "Acesso ou evidência não autorizada para o objetivo." :
       response.status===404 ? "Processo ou avaliação não encontrado neste objetivo." : "Confira os dados informados.");
     return response.json();
   }
@@ -147,12 +163,32 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
     const result: {items:History} = await query(`/api/prisma/processes/${encodeURIComponent(process)}/history`);
     setHistory(result.items);setLoadedKey(JSON.stringify([objective,process]));return result.items;
   }
+  function refreshStatuses(results: RadarView[]) {
+    setHistory(rows => rows.map(row => {
+      const result = results.find(r => r.assessmentId === row.assessmentId);
+      return result ? {...row, status:result.status} : row;
+    }));
+  }
   async function loadRadar(id: string) {
-    setRadar(await query(`/api/prisma/assessments/${encodeURIComponent(id)}/radar`));
+    setTemporal(null);setComparison(null);
+    if (id!==radar?.assessmentId) setRadar(null);
+    try {
+      const result: RadarView = await query(`/api/prisma/assessments/${encodeURIComponent(id)}/radar`);
+      setRadar(result);refreshStatuses([result]);
+    } catch (error) {
+      setRadar(null);
+      throw error;
+    }
   }
   function search(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();setHistory([]);setRadar(null);setComparison(null);setTemporal(null);setLoadedKey("");
-    void run(async()=>{const items=await loadHistory();if(items.length) await loadRadar(items[0].assessmentId);});
+    event.preventDefault();clearResults();
+    void run(async()=>{
+      const items=await loadHistory();
+      const latest=items.find(item=>item.status!=="version_not_supported");
+      if(latest) await loadRadar(latest.assessmentId);
+      if(items.some(item=>item.status==="version_not_supported"))
+        setNotice("O histórico inclui versões incompatíveis. Apenas avaliações da versão atual podem ser abertas.");
+    });
   }
   function save(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -210,6 +246,10 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
       const path=(id:string)=>`/api/prisma/assessments/${encodeURIComponent(id)}/radar`;
       const [before,after]:RadarView[] = await Promise.all([query(path(first.assessmentId)),query(path(second.assessmentId))]);
       if(before.processId!==process||after.processId!==process) throw Error("Selecione duas avaliações distintas do mesmo processo.");
+      refreshStatuses([before,after]);
+      const selected = [before,after].find(item=>item.assessmentId===radar?.assessmentId);
+      if(selected) setRadar(selected);
+      setComparison(null);
       setTemporal(comparePrismaHistory(before,after));
     });
   }
@@ -234,8 +274,8 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
     <form className={card} onSubmit={search}>
       <h2 className="text-xl font-bold">Processo e histórico</h2>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">ID do objetivo de Assess<input required maxLength={128} disabled={busy} className={field} value={objective} onChange={e=>{pendingWrite.current=null;setObservations({});setObjective(e.target.value);}}/></label>
-        <label className="text-sm">ID do processo (caso Assess)<input required maxLength={128} disabled={busy} className={field} value={process} onChange={e=>{pendingWrite.current=null;setObservations({});setProcess(e.target.value);}}/></label>
+        <label className="text-sm">ID do objetivo de Assess<input required maxLength={128} disabled={busy} className={field} value={objective} onChange={e=>{changeContext();setObjective(e.target.value);}}/></label>
+        <label className="text-sm">ID do processo (caso Assess)<input required maxLength={128} disabled={busy} className={field} value={process} onChange={e=>{changeContext();setProcess(e.target.value);}}/></label>
       </div>
       <button disabled={busy} className={button}>Consultar histórico</button>
     </form>
@@ -244,7 +284,7 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
       {history.length ? <label className="block text-sm">Avaliação no histórico
         <select className={field} disabled={busy} value={radar?.assessmentId??""} onChange={e=>void run(()=>loadRadar(e.target.value))}>
           <option value="" disabled>Selecione uma avaliação</option>
-          {history.map(row=><option key={row.assessmentId} value={row.assessmentId}>{row.scope} · {row.periodStart} a {row.periodEnd}</option>)}
+          {history.map((row,i)=><option key={row.assessmentId} value={row.assessmentId} disabled={row.status==="version_not_supported"}>{historyLabel(row,history.length-i)}</option>)}
         </select></label> : <p>Nenhuma avaliação registrada neste processo.</p>}
     </section>}
     {scoped && history.length>=2 && <details className={card}>
@@ -255,7 +295,7 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
           {([["historyFirst","Primeiro período"],["historySecond","Segundo período"]] as const).map(([name,label])=><label key={name} className="block min-w-0 text-sm">{label}
             <select required name={name} className={field} defaultValue="" disabled={busy} onChange={()=>setTemporal(null)}>
               <option value="" disabled>Selecione uma avaliação</option>
-              {history.map((row,i)=><option key={row.assessmentId} value={row.assessmentId}>Registro {history.length-i} · {row.scope} · {row.periodStart} a {row.periodEnd}</option>)}
+              {history.map((row,i)=><option key={row.assessmentId} value={row.assessmentId} disabled={row.status==="version_not_supported"}>{historyLabel(row,history.length-i)}</option>)}
             </select>
           </label>)}
         </div>
@@ -293,7 +333,7 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
       </details>
       {reviewEnabled ? <details className={card}>
         <summary className="cursor-pointer font-bold">Comparar processos</summary>
-        <form onSubmit={compare} className="mt-4 space-y-3">
+        <form key={radar.assessmentId} onChange={()=>setComparison(null)} onSubmit={compare} className="mt-4 space-y-3">
           <label className="block text-sm">ID da primeira avaliação<input name="first" defaultValue={radar.assessmentId} required className={field}/></label>
           <label className="block text-sm">ID da segunda avaliação<input name="second" required className={field}/></label>
           <label className="block text-sm">ID da terceira avaliação (opcional)<input name="third" className={field}/></label>

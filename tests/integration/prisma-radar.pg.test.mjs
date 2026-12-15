@@ -74,6 +74,8 @@ test("PostgreSQL 16: isolamento de registros, replay concorrente, histórico, re
   await assert.rejects(()=>store.validate(completeA.id,randomUUID(),reviewInput),{status:409});
   await assert.rejects(()=>calibratedAuthor.validate(completeA.id,randomUUID(),reviewInput),{status:403});
   await assert.rejects(()=>reviewer.validate(a.id,randomUUID(),reviewInput),{status:422});
+  const historyEntry = async (reader,id) => (await reader.history(draft.processId)).items.find(r=>r.assessmentId===id);
+  assert.equal((await historyEntry(reviewer,completeA.id)).status,"draft");
   const reviewKey=randomUUID();
   assert.equal((await reviewer.validate(completeA.id,reviewKey,reviewInput)).replayed,false);
   assert.equal((await reviewer.validate(completeA.id,reviewKey,reviewInput)).replayed,true);
@@ -82,12 +84,40 @@ test("PostgreSQL 16: isolamento de registros, replay concorrente, histórico, re
   assert.equal((await reviewer.radar(completeA.id)).maturityIndex,3);
   assert.equal((await reviewer.compare([completeA.id,completeB.id])).ok,true);
   assert.equal((await store.radar(completeA.id)).maturityIndex,null);
+  const reviewed = await historyEntry(calibratedAuthor,completeA.id);
+  assert.equal(reviewed.status,"validated");
+  assert.deepEqual(Object.keys(reviewed).sort(),["assessmentId","processId","scope","periodStart","periodEnd",
+    "modelVersion","calculationVersion","createdAt","status"].sort());
+  assert.equal((await historyEntry(store,completeA.id)).status,"draft");
+  assert.equal((await historyEntry(reviewer,a.id)).status,"draft");
+  assert.deepEqual((await foreign.history(draft.processId)).items,[]);
+  const withNA = await store.createDraft(randomUUID(),{...complete,observations:[
+    {id:"P01",status:"na",score:null,rationale:"Não se aplica ao recorte de teste"},...complete.observations.slice(1),
+  ]});
+  await reviewer.validate(withNA.id,randomUUID(),{...reviewInput,approvedNA:["P01"]});
+  assert.equal((await historyEntry(reviewer,withNA.id)).status,"validated");
+  const obsolete = randomUUID();
+  await admin.query(`INSERT INTO prisma_radar_assessments
+    (id,tenant_id,objective_id,case_id,scope,period_start,period_end,model_version,calculation_version,
+     created_by,idempotency_key,content_hash,observations)
+    SELECT $1,tenant_id,objective_id,case_id,scope,period_start,period_end,'legacy',calculation_version,
+     created_by,$2,content_hash,observations FROM prisma_radar_assessments WHERE id=$3`,[obsolete,randomUUID(),a.id]);
+  assert.equal((await historyEntry(reviewer,obsolete)).status,"version_not_supported");
+  await assert.rejects(()=>reviewer.radar(obsolete),{status:409,code:"version_not_supported"});
   await admin.query("UPDATE f1_assess_objective_evidence SET active=false WHERE tenant_id='f1-tenant-a' AND evidence_ref='f1-ev-1'");
   const revoked = await store.radar(a.id);
   assert.equal(revoked.dimensions[0].score,null);
-  assert.equal((await reviewer.radar(completeA.id)).status,"evidence_review_required");
+  const recheck = await reviewer.radar(completeA.id);
+  assert.equal(recheck.status,"evidence_review_required");
+  assert.equal(recheck.maturityIndex,null);
+  assert.deepEqual(recheck.evidenceByCriterion,{});
+  assert.deepEqual(recheck.rationaleByCriterion,{});
+  assert.equal((await historyEntry(reviewer,completeA.id)).status,recheck.status);
+  assert.equal((await historyEntry(reviewer,withNA.id)).status,"evidence_review_required");
+  assert.equal((await historyEntry(reviewer,a.id)).status,"draft");
   assert.equal((await reviewer.compare([completeA.id,completeB.id])).reason,"validation_required");
   assert.equal(revoked.dimensions[0].criteria[0].status,"ne");
   await admin.query("UPDATE f1_assess_objective_reviewers SET active=false WHERE tenant_id='f1-tenant-a' AND objective_id='f1-obj-a'");
   await assert.rejects(()=>store.radar(a.id),{status:403});
+  await assert.rejects(()=>reviewer.history(draft.processId),{status:403});
 });

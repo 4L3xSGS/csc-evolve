@@ -9,6 +9,7 @@ import type { DraftInput, TargetSet, ReviewInput } from "./radar-contract";
 type Principal = { tenantId: string; reviewerId: string };
 type Stored = {
   id: string; case_id: string; scope: string; period_start: string; period_end: string;
+  approved_na: string[] | null; bindings: [string, string][] | null;
   created_by:string; model_version: string; calculation_version: string; created_at: Date; observations: Observation[];
 };
 
@@ -16,8 +17,33 @@ export class RadarGateError extends Error {
   constructor(readonly status: number, readonly code: string) { super(code); }
 }
 
-const fields = `id,case_id,scope,to_char(period_start,'YYYY-MM-DD') AS period_start,
- to_char(period_end,'YYYY-MM-DD') AS period_end,model_version,calculation_version,created_by,created_at,observations`;
+// Use the same snapshot of reviews and authorized evidence for each read.
+// A history page is one bounded query, never a set of per-assessment lookups.
+function assessmentQuery(history: boolean) {
+  const needsEvidence = history ? "r.assessment_id IS NOT NULL" : "true";
+  return `SELECT a.id, a.case_id, a.scope, to_char(a.period_start,'YYYY-MM-DD') AS period_start,
+    to_char(a.period_end,'YYYY-MM-DD') AS period_end, a.model_version, a.calculation_version,
+    a.created_by, a.created_at, r.approved_na,
+    CASE WHEN ${needsEvidence} THEN a.observations ELSE '[]'::jsonb END AS observations,
+    CASE WHEN ${needsEvidence} THEN (
+      SELECT jsonb_agg(jsonb_build_array(l.criterion_id,l.evidence_ref))
+      FROM public.prisma_radar_criterion_evidence l
+      JOIN public.evolve_evidence e
+        ON e.tenant_id=l.tenant_id AND e.objective_id=l.objective_id AND e.case_id=l.case_id
+        AND e.id=l.evidence_id AND e.source_ref=l.evidence_ref
+      JOIN public.f1_assess_objective_evidence f
+        ON f.tenant_id=e.tenant_id AND f.objective_id=e.objective_id AND f.evidence_ref=e.source_ref AND f.active
+      WHERE l.tenant_id=a.tenant_id AND l.objective_id=a.objective_id AND l.case_id=a.case_id AND l.assessment_id=a.id
+    ) END AS bindings
+    FROM public.prisma_radar_assessments a
+    LEFT JOIN public.prisma_radar_reviews r ON $4::boolean AND r.tenant_id=a.tenant_id
+      AND r.objective_id=a.objective_id AND r.assessment_id=a.id
+    WHERE a.tenant_id=$1 AND a.objective_id=$2 AND ${history
+      ? "a.case_id=$3 ORDER BY a.created_at DESC,a.id DESC LIMIT 50"
+      : "a.id=$3"}`;
+}
+const supportedVersion = (row:Stored) =>
+  row.model_version === MODEL_VERSION && row.calculation_version === CALCULATION_VERSION;
 const references = (rows: readonly Observation[]) => [...new Set(rows.flatMap(row => row.status === "scored" ? row.evidenceIds : []))];
 
 async function lookupCaseRefs(client:PgTransactionClient,tenant:string,objective:string,caseId:string,refs:readonly string[]){
@@ -30,23 +56,27 @@ async function lookupCaseRefs(client:PgTransactionClient,tenant:string,objective
   return new Map(rows.map(r=>[r.ref,r.id]));
 }
 
-async function boundRefs(client:PgTransactionClient,tenant:string,objective:string,caseId:string,assessmentId:string){
-  const {rows}=await client.query<{criterion_id:string;evidence_ref:string}>(`SELECT l.criterion_id,l.evidence_ref
-   FROM public.prisma_radar_criterion_evidence l JOIN public.evolve_evidence e
-     ON e.tenant_id=l.tenant_id AND e.objective_id=l.objective_id AND e.case_id=l.case_id AND e.id=l.evidence_id AND e.source_ref=l.evidence_ref
-   JOIN public.f1_assess_objective_evidence f
-     ON f.tenant_id=e.tenant_id AND f.objective_id=e.objective_id AND f.evidence_ref=e.source_ref AND f.active
-   WHERE l.tenant_id=$1 AND l.objective_id=$2 AND l.case_id=$3 AND l.assessment_id=$4`,[tenant,objective,caseId,assessmentId]);
-  const result=new Map<string,Set<string>>();
-  for(const {criterion_id,evidence_ref} of rows){
-    if(!result.has(criterion_id))result.set(criterion_id,new Set());
-    result.get(criterion_id)!.add(evidence_ref);
+function supportedObservations(row: Stored) {
+  const bindings = new Map<string,Set<string>>();
+  for (const [criterion, ref] of row.bindings ?? []) {
+    if (!bindings.has(criterion)) bindings.set(criterion, new Set());
+    bindings.get(criterion)!.add(ref);
   }
-  return result;
+  return row.observations.map((o):Observation => o.status === "scored" &&
+    (!o.evidenceIds.length || !o.evidenceIds.every(ref => bindings.get(o.id)?.has(ref)))
+    ? {id:o.id,status:"ne",score:null} : o);
 }
-function supportedObservations(input:readonly Observation[],bindings:Map<string,Set<string>>){
-  return input.map((o):Observation=>o.status==="scored"&&!o.evidenceIds.every(ref=>bindings.get(o.id)?.has(ref))
-    ?{id:o.id,status:"ne",score:null}:o);
+
+function currentResult(row: Stored) {
+  const observations = supportedObservations(row);
+  const reviewed = row.approved_na !== null;
+  const score = evaluateProcess(observations,{
+    activeEvidenceIds: new Set(references(observations)),
+    approvedNA: new Set(row.approved_na ?? []),
+    validated: reviewed,
+  });
+  const status = !reviewed ? "draft" : score.complete ? "validated" : "evidence_review_required";
+  return { observations, score, status } as const;
 }
 
 export function createPrismaStore(runner: PgTransactionRunner, principal: Principal, objectiveId: string, calibrationEnabled=false) {
@@ -60,27 +90,19 @@ export function createPrismaStore(runner: PgTransactionRunner, principal: Princi
       return action(client);
     });
   const assessmentRow = async (client:PgTransactionClient,id:string) => {
-    const {rows} = await client.query<Stored>(`SELECT ${fields} FROM public.prisma_radar_assessments
-      WHERE tenant_id=$1 AND objective_id=$2 AND id=$3`, [tenantId, objectiveId, id]);
+    const {rows} = await client.query<Stored>(assessmentQuery(false), [tenantId, objectiveId, id, calibrationEnabled]);
     if (!rows.length) throw new RadarGateError(404, "assessment_not_found");
     const row = rows[0];
-    if (row.model_version !== MODEL_VERSION || row.calculation_version !== CALCULATION_VERSION)
+    if (!supportedVersion(row))
       throw new RadarGateError(409, "version_not_supported");
     return row;
   };
   const readRadar = async (client:PgTransactionClient,id:string) => {
     const row = await assessmentRow(client,id);
-    const bindings=await boundRefs(client,tenantId,objectiveId,row.case_id,id);
-    const observations=supportedObservations(row.observations,bindings);
+    const {observations,score,status} = currentResult(row);
     const evidenceByCriterion=Object.fromEntries(observations.flatMap(o=>o.status==="scored"?[[o.id,o.evidenceIds]]:[]));
-    const rationaleByCriterion = Object.fromEntries(row.observations.flatMap(observation =>
+    const rationaleByCriterion = Object.fromEntries(observations.flatMap(observation =>
       (observation.status === "na" || observation.status === "scored") && observation.rationale ? [[observation.id,observation.rationale]] : []));
-    const review = calibrationEnabled
-      ? (await client.query<{approved_na:string[]}>(`SELECT approved_na FROM public.prisma_radar_reviews
-          WHERE tenant_id=$1 AND objective_id=$2 AND assessment_id=$3`,[tenantId,objectiveId,id])).rows[0]
-      : undefined;
-    const score = evaluateProcess(observations,{activeEvidenceIds:new Set(references(observations)),approvedNA:new Set(review?.approved_na),validated:Boolean(review)});
-    const status = !review ? "draft" : score.complete ? "validated" : "evidence_review_required";
     const targets = await client.query<{targets:TargetSet;id:string}>(`SELECT targets,id::text AS id FROM public.prisma_radar_target_versions
       WHERE tenant_id=$1 AND objective_id=$2 AND assessment_id=$3 ORDER BY id DESC LIMIT 1`,[tenantId,objectiveId,id]);
     const configured = targets.rows[0]?.targets ?? {};
@@ -146,8 +168,7 @@ export function createPrismaStore(runner: PgTransactionRunner, principal: Princi
       if(row.created_by===reviewerId)throw new RadarGateError(403,"independent_review_required");
       const statedNA=new Set(row.observations.filter(o=>o.status==="na").map(o=>o.id));
       if(input.approvedNA.some(id=>!statedNA.has(id)))throw new RadarGateError(422,"na_not_submitted");
-      const currentEvidence=await boundRefs(client,tenantId,objectiveId,row.case_id,id);
-      const current=supportedObservations(row.observations,currentEvidence);
+      const current = supportedObservations(row);
       // Calculate again on server using current evidence. No client score/coverage/approval state is accepted.
       const candidate=evaluateProcess(current,{activeEvidenceIds:new Set(references(current)),approvedNA:new Set(input.approvedNA),validated:true});
       if(!candidate.complete || row.observations.some(o=>o.status==="scored"&&!o.rationale?.trim()))
@@ -186,13 +207,14 @@ export function createPrismaStore(runner: PgTransactionRunner, principal: Princi
       return {version,replayed:false};
     }),
     history: (caseId: string) => scoped(async client => {
-      const {rows} = await client.query<Omit<Stored,"observations">>(`
-       SELECT id,case_id,scope,to_char(period_start,'YYYY-MM-DD') AS period_start,
-         to_char(period_end,'YYYY-MM-DD') AS period_end,model_version,calculation_version,created_at
-       FROM public.prisma_radar_assessments
-       WHERE tenant_id=$1 AND objective_id=$2 AND case_id=$3 ORDER BY created_at DESC,id DESC LIMIT 50`, [tenantId,objectiveId,caseId]);
-      return { items: rows.map(r=>({ assessmentId:r.id, processId:r.case_id, scope:r.scope, periodStart:r.period_start,
-        periodEnd:r.period_end, modelVersion:r.model_version, calculationVersion:r.calculation_version, createdAt:r.created_at, status:"draft" })) };
+      const {rows} = await client.query<Stored>(assessmentQuery(true), [tenantId, objectiveId, caseId, calibrationEnabled]);
+      return { items: rows.map(r => ({
+        assessmentId:r.id, processId:r.case_id, scope:r.scope, periodStart:r.period_start,
+        periodEnd:r.period_end, modelVersion:r.model_version, calculationVersion:r.calculation_version,
+        createdAt:r.created_at,
+        status: !supportedVersion(r) ? "version_not_supported" as const
+          : r.approved_na === null ? "draft" as const : currentResult(r).status,
+      })) };
     }),
   };
 }

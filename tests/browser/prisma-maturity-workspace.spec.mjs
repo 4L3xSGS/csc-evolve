@@ -4,11 +4,12 @@ test.use({ignoreHTTPSErrors:true});
 if (process.env.EVOLVE_TEST_CHROMIUM_PATH) test.use({launchOptions:{executablePath:process.env.EVOLVE_TEST_CHROMIUM_PATH}});
 for (const width of [390,1365]) test(`PRISMA autenticado: gravar, reabrir e consultar a ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:900});
+  await page.emulateMedia({colorScheme:width===390?"dark":"light"});
   await page.goto("/jornada/assess");
   await page.getByRole("link",{name:"Abrir avaliação PRISMA (piloto)"}).click();
   await expect(page.getByRole("heading",{name:"PRISMA Maturity Radar"})).toBeVisible();
   await page.getByLabel("ID do objetivo de Assess").fill("f1-obj-a");
-  await page.getByLabel("ID do processo (caso Assess)").fill("prisma-alpha");
+  await page.getByLabel("ID do processo (caso Assess)").fill("prisma-alpha-other");
   await page.getByRole("button",{name:"Consultar histórico"}).click();
   await page.getByText("Nova avaliação",{exact:true}).click();
   const scope="Ensaio navegador "+width;
@@ -20,6 +21,8 @@ for (const width of [390,1365]) test(`PRISMA autenticado: gravar, reabrir e cons
   await page.getByLabel("Justificativa da nota de P01").fill("Ausência comprovada no recorte do caso de ensaio.");
   await page.getByRole("button",{name:"Registrar rascunho e abrir radar"}).click();
   await expect(page.getByRole("img",{name:/Direção e resultados: 0,0/})).toBeVisible();
+  const history=page.getByLabel("Avaliação no histórico");
+  await expect(history.locator("option:checked")).toContainText("Rascunho · "+scope);
   await expect(page.getByText(/IMP indisponível até homologação/)).toBeVisible();
   await expect(page.getByText(/Perfil sem eixos suficientes/)).toBeVisible();
   await page.getByText(/D01 · Direção e resultados: 0,0\/6/).click();
@@ -51,8 +54,23 @@ for (const width of [390,1365]) test(`PRISMA autenticado: gravar, reabrir e cons
   await expect(page.getByRole("heading",{name:"Evolução de maturidade do processo"})).toHaveCount(0);
   await page.reload();
   await page.getByLabel("ID do objetivo de Assess").fill("f1-obj-a");
-  await page.getByLabel("ID do processo (caso Assess)").fill("prisma-alpha");
+  await page.getByLabel("ID do processo (caso Assess)").fill("prisma-alpha-other");
   await page.getByRole("button",{name:"Consultar histórico"}).click();
   await expect(page.getByRole("article",{name:"Resultado do radar"}).getByText(scope+" · 2026-11-01 a 2026-11-09",{exact:true})).toBeVisible();
   await expect(page.getByRole("img",{name:/Direção e resultados: 0,0/})).toBeVisible();
+  // Re-entering a previous context must never restore the previous response from memory.
+  const objective=page.getByLabel("ID do objetivo de Assess");
+  await objective.fill("f1-obj-other");
+  await objective.fill("f1-obj-a");
+  await expect(page.getByRole("article",{name:"Resultado do radar"})).toHaveCount(0);
+  await expect(history).toHaveCount(0);
+  const search=page.getByRole("button",{name:"Consultar histórico"});
+  await search.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("article",{name:"Resultado do radar"})).toBeVisible();
+  await page.route("**/api/prisma/assessments/*/radar?*",route=>route.fulfill({status:403,json:{error:"objective_forbidden"}}));
+  await history.selectOption({index:2});
+  await expect(page.getByRole("status")).toHaveText("Acesso ou evidência não autorizada para o objetivo.");
+  await expect(history).toHaveCount(0);
+  await expect(page.getByRole("article",{name:"Resultado do radar"})).toHaveCount(0);
 });
