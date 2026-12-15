@@ -12,7 +12,9 @@ Antes de ativar a versão em homologação de método: escolher um processo manu
 
 No histórico, **Calibração entre avaliadores** compara duas avaliações do mesmo processo, versão, recorte e período. O servidor exige dois autores distintos e verifica as referências ativas no mesmo objetivo autorizado. Uma nota que perdeu suporte bloqueia a conferência. Os registros originais ficam intactos. A resposta omite a identidade dos autores, os textos das justificativas e as referências das fontes.
 
-A concordância descritiva divide o número de notas iguais pela quantidade de critérios com duas notas numéricas. Zero é uma nota válida. Sem pares numéricos, a taxa fica indisponível. O painel detalha diferenças absolutas de dois níveis ou mais, estados divergentes, casos envolvendo NE ou NA e notas baseadas em referências diferentes. O cálculo não define aprovação nem consenso e não altera o IMP. A equipe ainda deve confirmar a independência da coleta e a equivalência das amostras, documentar o consenso e repetir os dois casos de calibração.
+A concordância descritiva divide o número de notas iguais pela quantidade de critérios com duas notas numéricas. Zero é uma nota válida. Sem pares numéricos, a taxa fica indisponível. O painel detalha diferenças absolutas de dois níveis ou mais, estados divergentes, casos envolvendo NE ou NA e notas baseadas em referências diferentes. O cálculo não define aprovação nem consenso e não altera o IMP. Em **Entregas e revisão → Calibração**, o responsável registra o tipo de processo, universo, amostra, decisão por divergência, fundamento e ajuste sugerido de âncora. A repetição exige duas novas avaliações posteriores ao consenso para o mesmo recorte e amostra. O histórico preserva as notas originais. Os testes com dois tipos de caso sintético verificam o fluxo. Ainda cabe à equipe comprovar independência, equivalência da amostra e aceite das regras em casos reais.
+
+A página de [entregas e revisão](../release/EVOLVE-ENTREGAS-2026-12-15.md) documenta a geração de A03 e seu vínculo com o radar. Uma mudança em fontes, revisão ou versão de metas invalida o conteúdo anterior para aprovação e exportação. O envio a AI-02 mantém as restrições do piloto NextDrop.
 
 ## Integração entregue na branch
 
@@ -41,11 +43,11 @@ Legenda: **T** evidência técnica; **P** parcial, não aprovado no aceite; **A*
 | CA11 | Precisão interna | Não arredondar antes da exibição percentual/decimal | T |
 | CA12 | Abrir após avaliação | Fluxo Assess → A03 → rascunho → radar; falta aceite contínuo com Auth0 real e aprovação em staging | P |
 | CA13 | Coordenadas corretas | Escala fixa; teste zero no eixo e tabela de valores | T |
-| CA14 | Estados vazio/parcial/pendente/validado/erro | Estados implementados; falta ensaio de todos os erros e estados em staging | P |
+| CA14 | Estados vazio/parcial/pendente/validado/erro | Teste de vazio, parcial, perda de acesso e recuperação após indisponibilidade. Falta conferir os estados em homologação real | P |
 | CA15 | Sem fechar contorno sem eixo | Sem preenchimento; segmentos só entre eixos válidos | T |
 | CA16 | Detalhamento | Referência, nota e justificativa por critério | T |
 | CA17 | Celular e desktop | Chromium em 390 e 1.365 px no piloto | T |
-| CA18 | Acessibilidade | Texto e elementos nativos; falta teste assistivo manual e aceite nos dois temas | P |
+| CA18 | Acessibilidade | Nome acessível do radar, foco, teclado e movimento reduzido em esquemas claro e escuro. Falta validação assistiva manual e contraste visual | P |
 | CA19 | Até três processos | Motor/SQL e overlay; gate de compatibilidade; falta aceite com dados reais | T |
 | CA20 | Incompatibilidade sinalizada | Processo/escopo/versão/aplicabilidade e comunicado na interface | T |
 | CA21 | Evolução do mesmo processo | Consulta de até 50 registros com estado atualizado de revisão e evidências, indicação de versão incompatível e comparação de duas janelas. Falta homologar uma série real comparável | P |
@@ -56,8 +58,10 @@ Legenda: **T** evidência técnica; **P** parcial, não aprovado no aceite; **A*
 | CA26 | Tecnologia → AI-02 | Fluxo técnico restrito ao NextDrop, com revisão e versão; falta homologar integração autorizada fora do caso de ensaio | P |
 | CA27 | Resultados imutáveis | Tabelas append-only e sem rotas de edição; revisão não sobrescreve | T |
 | CA28 | Isolamento por tenant | RLS PostgreSQL 16 com papéis de ensaio; ainda não confirmado com duas organizações Auth0 reais | A |
-| CA29 | Auditoria de cálculo/validação/publicação | Eventos de proposta, cálculo preliminar, revisão, metas e plano; publicação ainda não homologada | P |
+| CA29 | Auditoria de cálculo/validação/publicação | Eventos de proposta, cálculo, revisão, metas, plano, consenso e exportação de A03. Publicação pendente | P |
 | CA30 | Idempotência e consistência | Replay, conflito e gravação auditada; falta aceite dos fluxos no ambiente real | P |
+
+Em 15/12/2026, 22 critérios têm evidência técnica, sete permanecem parciais (CA12, CA14, CA18, CA21, CA26, CA29 e CA30) e CA28 requer o ensaio de isolamento no ambiente real. A soma não representa um percentual de homologação. Os ensaios de banco descartável e navegador não encerram sozinhos nenhum dos critérios pendentes.
 
 ## Sequência para homologação real após a conclusão do desenvolvimento
 

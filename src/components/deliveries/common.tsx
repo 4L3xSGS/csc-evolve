@@ -15,6 +15,7 @@ export function submit(event:FormEvent<HTMLFormElement>){
 export async function api<T>(body:Body):Promise<T>{
  const response=await fetch("/api/evolve/deliveries",{method:"POST",headers:{"content-type":"application/json","x-evolve-workspace":"1"},
   cache:"no-store",redirect:"error",body:JSON.stringify(body)});
+ if(response.status===401||response.status===403)window.dispatchEvent(new Event("evolve-delivery-access-lost"));
  if(!response.ok)throw Error((await response.json().catch(()=>null))?.error??"Operação indisponível.");
  const file=response.headers.get("content-disposition");
  if(file){

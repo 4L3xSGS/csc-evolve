@@ -55,3 +55,35 @@ test("Biblioteca restrita oferece download e recusa origem externa",async({page}
  await page.getByRole("button",{name:"Baixar arquivo"}).click();
  expect((await download).suggestedFilename()).toBe("Documento-v1.txt");await fits(page);
 });
+for(const colorScheme of ["light","dark"])test("PRISMA vazio, teclado, acesso negado e indisponibilidade em "+colorScheme,async({page})=>{
+ await page.setViewportSize({width:colorScheme==="dark"?390:1365,height:840});
+ await page.emulateMedia({colorScheme,reducedMotion:"reduce"});
+ await page.goto("/workspace/prisma");
+ const objective=page.getByLabel("ID do objetivo de Assess"),processId=page.getByLabel("ID do processo (caso Assess)");
+ const history=page.getByRole("button",{name:"Consultar histórico"});
+ await objective.fill("f1-obj-a");await page.keyboard.press("Tab");
+ await expect(processId).toBeFocused();await processId.fill("delivery-manual");
+ await page.keyboard.press("Tab");await expect(history).toBeFocused();await page.keyboard.press("Enter");
+ await expect(page.getByText("Nenhuma avaliação registrada neste processo.")).toBeVisible();
+ const chart=page.getByRole("article",{name:"Resultado do radar"});
+ await expect(chart).toHaveCount(0);
+ await processId.fill("prisma-calibration");await history.click();
+ await expect(chart).toBeVisible();await expect(chart.getByRole("img")).toHaveAccessibleName(/Direção e resultados/);
+ await fits(page);
+ await objective.fill("f1-obj-revoked");await history.click();
+ await expect(page.getByRole("status")).toHaveText("Acesso ou evidência não autorizada para o objetivo.");
+ await expect(chart).toHaveCount(0);await expect(page.getByLabel("Avaliação no histórico")).toHaveCount(0);
+ await objective.fill("f1-obj-a");
+ await page.route("**/api/prisma/processes/*/history?*",route=>route.fulfill({status:503,json:{error:"unavailable"}}),{times:1});
+ await history.click();await expect(page.getByRole("status")).toHaveText("Piloto indisponível.");
+ await expect(chart).toHaveCount(0);await history.click();await expect(chart).toBeVisible();
+});
+test("Revogação da sessão de entregas descarta dados exibidos",async({page})=>{
+ await open(page,"delivery-browser");
+ await expect(page.getByText(/delivery-browser · 1 fonte/)).toBeVisible();
+ await page.route("**/api/evolve/deliveries",route=>route.fulfill({status:403,json:{error:"Acesso indisponível."}}),{times:1});
+ await page.getByRole("button",{name:"Consultar versões"}).click();
+ await expect(page.getByText(/Os dados anteriores foram removidos da tela/)).toBeVisible();
+ await expect(page.getByText(/delivery-browser · 1 fonte/)).toHaveCount(0);
+ await expect(page.getByRole("heading",{name:"Produtos do Assess"})).toHaveCount(0);
+});

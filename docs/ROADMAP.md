@@ -63,11 +63,13 @@ Concluir e integrar o escopo funcional do EVOLVE e do PRISMA antes da ativação
 
 | Frente | Entrega na integração | O que ainda exige comprovação ou desenvolvimento |
 |---|---|---|
-| Assess e evidências | Cadastro, autorização F1 e revisão | Fechar os oito produtos A01–A08 com persistência, fontes, versões, aprovação e exportação |
-| PRISMA | Histórico e radar aplicam a mesma revisão, versão e evidência atual. A troca de contexto limpa os resultados | Calibrar a rubrica com avaliações independentes, registrar o aceite de método e concluir a matriz dos 30 critérios |
-| Execute | Pilotos supervisionados, AI-02 no cenário NextDrop e planos Excel | Completar a cadeia de IDs entre oportunidade, proposta, iniciativa, entregas e indicador. Verificar o restante do escopo autorizado do AI-02 |
-| Monitor e Optimize | Medição vinculada à proposta, desvio, decisão e retorno ao Assess com evidência | Fechar janelas e qualidade das fontes, benefícios validados e agentes de Optimize no escopo aprovado |
-| Biblioteca, guias e governança | Catálogo público, guias e verificações de navegação | Completar os controles e fluxos privados previstos, revisar observabilidade, acessibilidade e regressão integrada |
+| Assess e evidências | A01–A08 com versão, campos, fontes, revisão independente e Excel. A03 exige PRISMA validado para aprovação | Aceitar o conteúdo com os responsáveis e validar o conjunto em casos reais |
+| PRISMA | Comparação independente, consenso por divergência, sugestão de âncoras e repetição após a rodada anterior | Conduzir os dois pilotos humanos e decidir a metodologia. Verificar os 30 critérios |
+| Execute | A05 ligada à iniciativa, TO-BE, risco, entrega, teste e aceite independente antes do vínculo com o indicador | Ampliar e homologar AI-02 além do ensaio NextDrop no escopo autorizado |
+| Monitor e Optimize | Indicador, fonte, janela, estimativa, realizado e validação financeira. AI-05 a AI-09 com regras, referência histórica e estratégia consultiva | Demonstrar benefício e comparabilidade em série real, avaliar o modelo local com corpus autorizado e verificar as rotas legadas |
+| Biblioteca e governança | Permissões por organização, confidencialidade, busca privada, versões, auditoria, integridade e trecho TXT com origem | Ensaiar a análise de PDF com verificador ativo, retenção, restauração, acessibilidade assistiva e aprovação operacional |
+
+Consulte o [roteiro de entregas e revisão](release/EVOLVE-ENTREGAS-2026-12-15.md). O fluxo novo usa o caso e as fontes já registrados. O piloto permanece desabilitado por padrão. O ensaio com identidades fictícias não substitui o aceite humano.
 
 ### Como verificar o retorno ao Assess
 
