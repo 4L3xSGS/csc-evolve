@@ -12,7 +12,7 @@ import { createPrismaStore, RadarGateError } from "./radar-postgres";
 
 export const jsonRadar = (status: number, payload: unknown) => Response.json(payload,{status,headers:{"Cache-Control":"private, no-store"}});
 
-type Operation = { kind:"create" | "compare" } | { kind:"radar" | "history" | "targets" | "validate" | "plan" | "planAdd" | "planXlsx"; id: string };
+type Operation = { kind:"create" | "compare" | "calibration" } | { kind:"radar" | "history" | "targets" | "validate" | "plan" | "planAdd" | "planXlsx"; id: string };
 export async function prismaRequest(request: Request, operation: Operation) {
   if (process.env.EVOLVE_PRISMA_RADAR_PILOT_ENABLED !== "true")
     return jsonRadar(503,{error:"pilot_disabled"});
@@ -53,7 +53,7 @@ export async function prismaRequest(request: Request, operation: Operation) {
       return jsonRadar(200,await store.history(operation.id));
     }
     const key = request.headers.get("idempotency-key");
-    if (operation.kind !== "compare" && !isUuid(key)) return jsonRadar(400,{error:"idempotency_required"});
+    if (operation.kind !== "compare" && operation.kind !== "calibration" && !isUuid(key)) return jsonRadar(400,{error:"idempotency_required"});
     if (!request.headers.get("content-type")?.toLowerCase().match(/^application\/json(?:;|$)/))
       return jsonRadar(415,{error:"json_required"});
     // Enforce byte cap on the stream, even without Content-Length.
@@ -73,6 +73,11 @@ export async function prismaRequest(request: Request, operation: Operation) {
     let parsed: unknown;
     try { parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")); }
     catch { return jsonRadar(400,{error:"invalid_json"}); }
+    if(operation.kind==="calibration"){
+      if(!Array.isArray(parsed)||parsed.length!==2||!parsed.every(isUuid)||parsed[0]===parsed[1])
+        return jsonRadar(422,{error:"distinct_assessments_required"});
+      return jsonRadar(200,await store.calibration(parsed[0],parsed[1]));
+    }
     if(operation.kind==="compare"){
       if(!Array.isArray(parsed)||parsed.length<2||parsed.length>3||!parsed.every(isUuid)||new Set(parsed).size!==parsed.length)
         return jsonRadar(422,{error:"select_two_or_three_assessments"});

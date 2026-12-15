@@ -5,6 +5,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { PROCESS_CATALOG, type ProcessCriterionId } from "@/lib/prisma/catalog";
 import type { createPrismaStore } from "@/lib/prisma/radar-postgres";
 import type { Observation } from "@/lib/prisma/process-assessment";
+import { PrismaCalibration, type Calibration } from "@/components/prisma-calibration";
 import { PrismaAxesReference } from "@/components/prisma-axes";
 import { comparePrismaHistory, PrismaTemporalTrend } from "@/components/prisma-temporal";
 
@@ -122,6 +123,7 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
   const [loadedKey,setLoadedKey]=useState("");
   const [history,setHistory]=useState<History>([]);
   const [radar,setRadar]=useState<RadarView|null>(null);
+  const [calibration,setCalibration]=useState<Calibration|null>(null);
   const [comparison,setComparison]=useState<Comparison|null>(null);
   const [temporal,setTemporal]=useState<ReturnType<typeof comparePrismaHistory>|null>(null);
   const pendingReview=useRef<{payload:string;id:string;key:string}|null>(null);
@@ -132,7 +134,7 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
   const pendingWrite=useRef<{payload:string;key:string}|null>(null);
 
   function clearResults() {
-    setHistory([]);setRadar(null);setComparison(null);setTemporal(null);setLoadedKey("");
+    setCalibration(null);setHistory([]);setRadar(null);setComparison(null);setTemporal(null);setLoadedKey("");
   }
   function changeContext() {
     clearResults();setNotice("");setObservations({});
@@ -146,6 +148,9 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
     }
     if(response.status===409) {
       const failure=await response.json();
+      if(failure.error==="distinct_assessors_required")throw Error("Os registros precisam ser de dois avaliadores diferentes.");
+      if(failure.error==="calibration_context_mismatch")throw Error("Selecione o mesmo processo, recorte, período e versões para calibrar.");
+      if(failure.error==="calibration_evidence_required")throw Error("Confira as justificativas e as fontes ativas antes de calibrar.");
       throw Error(failure.reason==="validation_required" ? "Compare somente avaliações homologadas e com evidências ativas." :
         failure.reason==="incompatible_context" ? "Recorte, período, critérios e versões precisam ser compatíveis." :
         "A operação não está disponível para esta avaliação.");
@@ -170,7 +175,7 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
     }));
   }
   async function loadRadar(id: string) {
-    setTemporal(null);setComparison(null);
+    setCalibration(null);setTemporal(null);setComparison(null);
     if (id!==radar?.assessmentId) setRadar(null);
     try {
       const result: RadarView = await query(`/api/prisma/assessments/${encodeURIComponent(id)}/radar`);
@@ -233,6 +238,20 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
     const ids=["first","second","third"].map(k=>String(data.get(k)??"").trim()).filter(Boolean);
     setComparison(null);
     void run(async()=>setComparison(await query("/api/prisma/compare",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(ids)})));
+  }
+  function calibrate(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data=new FormData(event.currentTarget);
+    setCalibration(null);
+    void run(async()=>{
+      const ids=[data.get("assessor1"),data.get("assessor2")];
+      if(!ids[0]||!ids[1]||ids[0]===ids[1])throw Error("Selecione duas avaliações distintas.");
+      const result:Calibration=await query("/api/prisma/calibration",{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(ids),
+      });
+      if(result.processId!==process)throw Error("Processo incompatível com o histórico.");
+      setCalibration(result);
+    });
   }
   function compareHistory(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -301,6 +320,22 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
         </div>
         <button className={button} disabled={busy}>Comparar períodos</button>
       </form>
+    </details>}
+    {scoped && history.length>=2 && <details className={card}>
+      <summary className="cursor-pointer font-bold">Calibração entre avaliadores</summary>
+      <form onSubmit={calibrate} className="mt-4 space-y-3">
+        <p className="text-sm">Escolha dois registros de autores diferentes para o mesmo processo, recorte e período. Esta conferência mantém o cálculo e as aprovações originais.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[1,2].map(n=><label key={n} className="block min-w-0 text-sm">Registro do {n}º avaliador
+            <select name={`assessor${n}`} required disabled={busy} defaultValue="" className={field} onChange={()=>setCalibration(null)}>
+              <option value="" disabled>Selecione uma avaliação</option>
+              {history.map((row,i)=><option key={row.assessmentId} value={row.assessmentId} disabled={row.status==="version_not_supported"}>{historyLabel(row,history.length-i)}</option>)}
+            </select>
+          </label>)}
+        </div>
+        <button className={button} disabled={busy}>Conferir concordância</button>
+      </form>
+      {calibration && <PrismaCalibration result={calibration}/>}
     </details>}
     {scoped && temporal && <PrismaTemporalTrend value={temporal}/>}
     {scoped && radar && <>

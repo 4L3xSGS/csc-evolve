@@ -8,6 +8,12 @@ O mínimo do piloto #95 é um limite conservador de estágio; a média do #96 de
 
 Antes de ativar a versão em homologação de método: escolher um processo manual e um automatizado; registrar recorte, amostra e fontes autorizadas; dois avaliadores pontuam independentemente; medir concordância exata, divergência de dois ou mais níveis e tratamento NE/NA; preservar resultados individuais, consenso e mudança proposta; repetir os mesmos casos; obter aceite explícito de critérios aplicáveis, evidência mínima, pesos, cobertura e NA. Não inferir maturidade de gestão da automação do processo. Esta etapa não foi substituída por NextDrop fictício.
 
+### Conferência de duas avaliações
+
+No histórico, **Calibração entre avaliadores** compara duas avaliações do mesmo processo, versão, recorte e período. O servidor exige dois autores distintos e verifica as referências ativas no mesmo objetivo autorizado. Uma nota que perdeu suporte bloqueia a conferência. Os registros originais ficam intactos. A resposta omite a identidade dos autores, os textos das justificativas e as referências das fontes.
+
+A concordância descritiva divide o número de notas iguais pela quantidade de critérios com duas notas numéricas. Zero é uma nota válida. Sem pares numéricos, a taxa fica indisponível. O painel detalha diferenças absolutas de dois níveis ou mais, estados divergentes, casos envolvendo NE ou NA e notas baseadas em referências diferentes. O cálculo não define aprovação nem consenso e não altera o IMP. A equipe ainda deve confirmar a independência da coleta e a equivalência das amostras, documentar o consenso e repetir os dois casos de calibração.
+
 ## Integração entregue na branch
 
 Assess → A03 Perfil de maturidade → Radar. O indicador aprovado permite abrir o Plano de ação de melhorias. Cada proposta registra a dor, ação, benefício esperado, benefício adicional opcional e uma frente principal; liga a avaliação imutável ao critério, à justificativa e a um registro ativo e único de evidência do mesmo caso. O avaliador pode abrir os detalhes por eixo, comparar períodos compatíveis, revisar metas versionadas e consultar réguas e matriz ainda sem classificação.

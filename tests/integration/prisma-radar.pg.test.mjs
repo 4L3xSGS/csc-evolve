@@ -84,6 +84,22 @@ test("PostgreSQL 16: isolamento de registros, replay concorrente, histórico, re
   assert.equal((await reviewer.radar(completeA.id)).maturityIndex,3);
   assert.equal((await reviewer.compare([completeA.id,completeB.id])).ok,true);
   assert.equal((await store.radar(completeA.id)).maturityIndex,null);
+  const pair=await reviewer.createDraft(randomUUID(),{...complete,observations:[
+    {...complete.observations[0],score:1},...complete.observations.slice(1),
+  ]});
+  const report=await store.calibration(completeA.id,pair.id);
+  assert.equal(report.exact,11);
+  assert.equal(report.large,1);
+  assert.equal(report.agreement,11/12);
+  assert.equal(report.criteria[0].first,3);
+  assert.equal(report.criteria[0].second,1);
+  assert.equal((await store.calibration(pair.id,completeA.id)).criteria[0].first,1);
+  assert.equal(JSON.stringify(report).includes("reviewer"),false);
+  assert.equal(JSON.stringify(report).includes("f1-ev-1"),false);
+  await assert.rejects(()=>store.calibration(completeA.id,a.id),{code:"distinct_assessors_required"});
+  await assert.rejects(()=>store.calibration(completeB.id,pair.id),{code:"calibration_context_mismatch"});
+  await assert.rejects(()=>store.calibration(newer.id,pair.id),{code:"calibration_context_mismatch"});
+  await assert.rejects(()=>foreign.calibration(completeA.id,pair.id),{status:404});
   const reviewed = await historyEntry(calibratedAuthor,completeA.id);
   assert.equal(reviewed.status,"validated");
   assert.deepEqual(Object.keys(reviewed).sort(),["assessmentId","processId","scope","periodStart","periodEnd",
@@ -105,6 +121,7 @@ test("PostgreSQL 16: isolamento de registros, replay concorrente, histórico, re
   assert.equal((await historyEntry(reviewer,obsolete)).status,"version_not_supported");
   await assert.rejects(()=>reviewer.radar(obsolete),{status:409,code:"version_not_supported"});
   await admin.query("UPDATE f1_assess_objective_evidence SET active=false WHERE tenant_id='f1-tenant-a' AND evidence_ref='f1-ev-1'");
+  await assert.rejects(()=>store.calibration(completeA.id,pair.id),{code:"calibration_evidence_required"});
   const revoked = await store.radar(a.id);
   assert.equal(revoked.dimensions[0].score,null);
   const recheck = await reviewer.radar(completeA.id);

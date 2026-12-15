@@ -3,6 +3,7 @@ import type { PgTransactionClient, PgTransactionRunner } from "../assess-review-
 import { CALCULATION_VERSION, MODEL_VERSION } from "./catalog";
 import { evaluateProcess, type Observation } from "./process-assessment";
 import { maturityGap } from "./maturity-radar";
+import { compareAssessors } from "./calibration";
 import { compareRadars } from "./radar-comparison";
 import type { DraftInput, TargetSet, ReviewInput } from "./radar-contract";
 
@@ -19,7 +20,8 @@ export class RadarGateError extends Error {
 
 // Use the same snapshot of reviews and authorized evidence for each read.
 // A history page is one bounded query, never a set of per-assessment lookups.
-function assessmentQuery(history: boolean) {
+function assessmentQuery(mode:"history"|"radar"|"calibration") {
+  const history=mode==="history";
   const needsEvidence = history ? "r.assessment_id IS NOT NULL" : "true";
   return `SELECT a.id, a.case_id, a.scope, to_char(a.period_start,'YYYY-MM-DD') AS period_start,
     to_char(a.period_end,'YYYY-MM-DD') AS period_end, a.model_version, a.calculation_version,
@@ -40,7 +42,7 @@ function assessmentQuery(history: boolean) {
       AND r.objective_id=a.objective_id AND r.assessment_id=a.id
     WHERE a.tenant_id=$1 AND a.objective_id=$2 AND ${history
       ? "a.case_id=$3 ORDER BY a.created_at DESC,a.id DESC LIMIT 50"
-      : "a.id=$3"}`;
+      : mode==="calibration" ? "a.id=ANY($3::uuid[])" : "a.id=$3"}`;
 }
 const supportedVersion = (row:Stored) =>
   row.model_version === MODEL_VERSION && row.calculation_version === CALCULATION_VERSION;
@@ -90,7 +92,7 @@ export function createPrismaStore(runner: PgTransactionRunner, principal: Princi
       return action(client);
     });
   const assessmentRow = async (client:PgTransactionClient,id:string) => {
-    const {rows} = await client.query<Stored>(assessmentQuery(false), [tenantId, objectiveId, id, calibrationEnabled]);
+    const {rows} = await client.query<Stored>(assessmentQuery("radar"), [tenantId, objectiveId, id, calibrationEnabled]);
     if (!rows.length) throw new RadarGateError(404, "assessment_not_found");
     const row = rows[0];
     if (!supportedVersion(row))
@@ -157,6 +159,24 @@ export function createPrismaStore(runner: PgTransactionRunner, principal: Princi
         if(result.status!=="validated")throw new RadarGateError(409,"validated_assessment_required");
         return action(client,result);
       }),
+    calibration: (first:string,second:string) => scoped(async client=>{
+      if (first===second) throw new RadarGateError(422,"distinct_assessments_required");
+      const {rows}=await client.query<Stored>(assessmentQuery("calibration"),[tenantId,objectiveId,[first,second],false]);
+      const a=rows.find(row=>row.id===first), b=rows.find(row=>row.id===second);
+      if(!a||!b)throw new RadarGateError(404,"assessment_not_found");
+      if(!supportedVersion(a)||!supportedVersion(b)||a.case_id!==b.case_id||a.scope!==b.scope||
+         a.period_start!==b.period_start||a.period_end!==b.period_end)
+        throw new RadarGateError(409,"calibration_context_mismatch");
+      if(a.created_by===b.created_by)throw new RadarGateError(409,"distinct_assessors_required");
+      const left=supportedObservations(a), right=supportedObservations(b);
+      // Do not count missing/withdrawn support as an evaluator's deliberate NE choice.
+      const missingSupport=(row:Stored,active:Observation[])=>row.observations.some((o,j)=>
+        o.status==="scored" && (active[j].status!=="scored" || !o.rationale?.trim()));
+      if(missingSupport(a,left)||missingSupport(b,right))
+        throw new RadarGateError(409,"calibration_evidence_required");
+      return {first,second,processId:a.case_id,scope:a.scope,periodStart:a.period_start,periodEnd:a.period_end,
+        modelVersion:a.model_version,calculationVersion:a.calculation_version,...compareAssessors(left,right)};
+    }),
     compare: (ids: readonly string[]) => scoped(async client=>{
       const rows = [];
       for(const id of ids) rows.push(await readRadar(client,id));
@@ -207,7 +227,7 @@ export function createPrismaStore(runner: PgTransactionRunner, principal: Princi
       return {version,replayed:false};
     }),
     history: (caseId: string) => scoped(async client => {
-      const {rows} = await client.query<Stored>(assessmentQuery(true), [tenantId, objectiveId, caseId, calibrationEnabled]);
+      const {rows} = await client.query<Stored>(assessmentQuery("history"), [tenantId, objectiveId, caseId, calibrationEnabled]);
       return { items: rows.map(r => ({
         assessmentId:r.id, processId:r.case_id, scope:r.scope, periodStart:r.period_start,
         periodEnd:r.period_end, modelVersion:r.model_version, calculationVersion:r.calculation_version,

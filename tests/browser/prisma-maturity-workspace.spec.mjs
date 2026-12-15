@@ -74,3 +74,33 @@ for (const width of [390,1365]) test(`PRISMA autenticado: gravar, reabrir e cons
   await expect(history).toHaveCount(0);
   await expect(page.getByRole("article",{name:"Resultado do radar"})).toHaveCount(0);
 });
+
+for(const width of [390,1365])test(`Calibração PRISMA com dois avaliadores de ensaio a ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.emulateMedia({colorScheme:width===390?"dark":"light"});
+  await page.goto("/workspace/prisma");
+  await page.getByLabel("ID do objetivo de Assess").fill("f1-obj-a");
+  await page.getByLabel("ID do processo (caso Assess)").fill("prisma-calibration");
+  await page.getByRole("button",{name:"Consultar histórico"}).click();
+  await page.getByText("Calibração entre avaliadores",{exact:true}).click();
+  const first=page.getByLabel("Registro do 1º avaliador");
+  const second=page.getByLabel("Registro do 2º avaliador");
+  const run=page.getByRole("button",{name:"Conferir concordância"});
+  await first.selectOption({index:1});
+  await second.selectOption({index:1});
+  await run.click();
+  await expect(page.getByRole("status")).toHaveText("Selecione duas avaliações distintas.");
+  await second.selectOption({index:2});
+  await run.focus();
+  await page.keyboard.press("Enter");
+  const report=page.getByRole("region",{name:"Concordância entre avaliadores"});
+  await expect(report).toBeVisible();
+  await expect(report.getByText(/0% de concordância exata/)).toBeVisible();
+  await expect(report.getByRole("listitem")).toHaveCount(12);
+  await expect(report.getByText("Diferença de 2",{exact:true})).toBeVisible();
+  await expect(report.getByText("Estados diferentes",{exact:true})).toBeVisible();
+  await expect(page.getByText(/IMP indisponível até homologação/)).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await second.selectOption({index:1});
+  await expect(report).toHaveCount(0);
+});

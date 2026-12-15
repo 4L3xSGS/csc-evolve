@@ -137,3 +137,25 @@ test("metas com zero são válidas; só dimensões canônicas, escala 0–6 e du
     assert.equal(parseTargets({targets}),null);
   assert.equal(parseTargets({targets:{},validated:true}),null);
 });
+
+test("calibração preserva o zero, separa estados, destaca diferenças de dois níveis e não inventa consenso",()=>{
+  const {compareAssessors}=load("calibration");
+  const score=(id,value,ref="ev-a")=>({id,status:"scored",score:value,evidenceIds:[ref]});
+  const left=[score("P01",0),score("P02",2),score("P03",6),{id:"P04",status:"na",score:null,rationale:"fora do recorte"}];
+  const right=[score("P03",4),score("P02",3),score("P01",0,"ev-b"),{id:"P04",status:"ne",score:null}];
+  const result=compareAssessors(left,right);
+  assert.equal(result.criteria.length,12);
+  assert.equal(result.paired,3);
+  assert.equal(result.exact,1);
+  assert.equal(result.agreement,1/3);
+  assert.equal(result.large,1);
+  assert.equal(result.neNa,1);
+  assert.equal(result.criteria[0].differentSources,true);
+  assert.equal(result.criteria[3].distance,null);
+  assert.equal(result.criteria[4].stateMismatch,false);
+  assert.equal(compareAssessors([],[]).agreement,null);
+  assert.equal(JSON.stringify(result).includes("ev-a"),false);
+  assert.ok(!("maturityIndex" in result)&&!("consensus" in result));
+  assert.throws(()=>compareAssessors([...left,left[0]],right));
+  assert.throws(()=>compareAssessors([score("P01",7)],right));
+});
