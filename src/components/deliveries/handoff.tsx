@@ -3,7 +3,9 @@ import {useState} from "react";
 import {handoffLabels} from "@/lib/deliveries/contract";
 import type {Handoff} from "@/lib/deliveries/handoff";
 import {api,box,btn,input,solid,submit,useTask,type Session} from "./common";
-type Chain={actions:{id:string;description:string;owner_id:string}[];metrics:{id:string;name:string;unit:string;baseline:string;target:string;linked:boolean}[];
+import type {RaciRow} from "@/lib/prisma/framework";
+import {RaciView} from "../prisma-axes";
+type Chain={responsibilities:{revision:number;rows:RaciRow[]}|null;actions:{id:string;description:string;owner_id:string}[];metrics:{id:string;name:string;unit:string;baseline:string;target:string;linked:boolean}[];
  opportunity:{id:string;entries:string[][]}|null;
  items:{id:string;own:boolean;outcome:string|null;revision:number;rationale:string|null;payload:(Handoff&{intervention:string})|null}[]};
 export function Receipt({context,data}:Session){
@@ -16,6 +18,7 @@ export function Receipt({context,data}:Session){
   <button className={btn} onClick={()=>task.run(refresh)}>Consultar iniciativas e indicadores</button>
   {task.feedback}
   {chain&&<>
+   {chain.responsibilities&&<details className={box}><summary className="cursor-pointer">RACI do A06 · versão {chain.responsibilities.revision}</summary><RaciView rows={chain.responsibilities.rows}/></details>}
    {chain.items.map(item=>{
     const h=item.payload;
     return <article className={box} key={item.id}>

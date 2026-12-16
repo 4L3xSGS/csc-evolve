@@ -79,3 +79,12 @@ Em banco descartável, aplicar a [migração de origem da medição](architectur
 2. Em **Consultar e revisar proposta**, conferir a fonte, o valor, a meta e a versão. A decisão humana exige justificativa. A aprovação exige a fonte ativa da própria medição.
 3. Depois da aprovação, consultar novamente e escolher **Preparar novo diagnóstico**. O envio explícito cria um rascunho e associa a evidência da medição. A consulta da proposta lista os diagnósticos derivados. Um título semelhante ou uma proposta antiga sem medição não estabelecem esse vínculo.
 4. Conferir os testes de isolamento, revogação e auditoria na [integração HTTP](../tests/integration/evolve-next-server-http.pg.test.mjs). O navegador testa a interação com respostas controladas. O ensaio HTTP usa servidor Next.js e PostgreSQL 16 descartável com identidade de teste.
+
+## 16/12/2026 — PRISMA EVOLVE e responsabilidades no Assess
+
+- [x] Catálogo dos cinco pilares, 12 dimensões e 24 critérios do Manual Mestre.
+- [x] Matriz A × B interativa, perfil A03 com justificativas por eixo, alvo operacional opcional e cobertura complementar.
+- [x] RACI contextual no A02, A03 e A06, consulta no fluxo para Execute e exportação das versões aprovadas.
+- [ ] Calibrar as leituras com avaliadores independentes em processos reais e decidir se há base para classificação automática. Manter o histórico e as escalas separados.
+
+Consulte o [procedimento do piloto](assess/PRISMA-EVOLVE.md) e a [matriz de aceite](assess/PRISMA-RADAR-RASTREABILIDADE.md).

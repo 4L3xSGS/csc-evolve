@@ -33,6 +33,12 @@ for (const width of [390,1365]) test(`PRISMA autenticado: gravar, reabrir e cons
   await expect(matrix).toBeVisible();
   await expect(matrix.getByRole("cell")).toHaveCount(30);
   await expect(matrix.getByRole("cell",{name:"A0 / B0: sem classificação"})).toBeVisible();
+  await page.getByRole("button",{name:"Exemplo A1 · B3"}).click();
+  await expect(matrix.getByRole("cell",{name:"A1 / B3: posição selecionada"})).toBeVisible();
+  await matrix.getByRole("button",{name:"Simular A5 e B0"}).click();
+  await expect(matrix.getByRole("cell",{name:"A5 / B0: posição selecionada"})).toBeVisible();
+  await page.getByRole("button",{name:"Limpar exemplo"}).click();
+  await expect(matrix.getByRole("cell",{name:/sem classificação/})).toHaveCount(30);
   await page.getByText("Metas de planejamento",{exact:true}).click();
   await page.getByLabel("Meta de Direção e resultados").fill("3");
   await page.getByRole("button",{name:"Registrar metas"}).click();

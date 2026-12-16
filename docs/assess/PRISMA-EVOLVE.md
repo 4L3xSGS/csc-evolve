@@ -70,3 +70,17 @@ Cada critério tem evidência de referência e descrições próprias para os se
 **Exemplo de cobertura.** Em P09, 8 de 10 etapas com procedimento vigente medem 80% de documentação. Se 15 de 20 casos seguiram o procedimento, a aderência observada é 75%. Para sustentar a nota 4 em P09, a evidência exigida é a aplicação de controles por regras com registro e tratamento de desvios. As duas porcentagens respondem a perguntas distintas. O nível-alvo depende de risco, benefício e alçada.
 
 **Fontes do projeto.** Matriz de Maturidade de Processos, abas Diagnóstico, Critérios e Guia. PRISMA EVOLVE — Modelo de Maturidade de Processos v0.3, de 09/12/2026. Framework, réguas A e B e matriz A × B da mesma data. Os arquivos de origem e a evolução do pilar Processos estão referenciados no Manual Mestre, na seção de 09/12/2026 sobre o PRISMA.
+
+## Aplicação no piloto de 16/12/2026
+
+Em PRISMA, abra **Réguas independentes e matriz A × B**. Os exemplos e as 30 células permitem experimentar a leitura. A seleção não grava resultados. Para ver a última leitura do mesmo processo e avaliação, use **Consultar perfil A03 da avaliação**. Se a última versão foi devolvida ou rejeitada, o perfil fica indisponível até nova versão.
+
+Em **Entregas e revisão → Assess → A03**, selecione a avaliação e indique as fontes usadas no radar. Use a opção **Incluir perfil dos cinco pilares e eixos A × B** para registrar universo, amostra e leituras humanas. O catálogo de 24 critérios reúne as quatro dimensões do radar e oito dimensões complementares. O IMP histórico abrange somente D01–D04. Os dois eixos são independentes. O perfil exploratório não cria nota geral, habilita automação ou transfere avaliações anteriores.
+
+- Cada eixo classificado tem fonte ativa do caso e justificativa. Em NE o eixo fica sem nota e o par fora da matriz. A0 requer comprovação da ausência e B0 requer evidência de execução manual. A suficiência é julgada por quem revisa a entrega.
+- No alvo B opcional, documente valor, risco e alçada. O alvo pode ser menor que o estágio observado. B4 observado ou desejado requer descrição dos limites, da supervisão e da intervenção.
+- Para PE01–IA03, registre nível 0–6 com evidência, NE ou NA justificado. A cobertura complementar divide o número de critérios pontuados pelo número de aplicáveis. NA só sai do denominador após confirmação independente. Sem aplicáveis, a cobertura fica indefinida. O mínimo é opcional e específico do caso. Obrigatórios em NE e cobertura inferior ao mínimo informado impedem aprovação. A revisão de uma entrega não equivale à validação metodológica.
+- Quando houver dúvida sobre responsabilidades, registre a RACI no A02, A03 ou A06. Por atividade registre ao menos um executor R, um único responsável final A, consultados C e informados I quando necessários e a evidência. A coincidência entre R e A pede verificação de segregação. No fluxo para Execute, a RACI exibida vem do A06 vigente e aprovado do caso. O registro preserva os controles de acesso.
+- A planilha das versões aprovadas identifica fontes, parecer, rubricas, leituras, alvo, plano e RACI quando presentes. O servidor reconfere a vigência das fontes e a avaliação vinculada. Alterações pedem nova versão. O perfil usa o registro versionado existente e dispensa migração dos dados anteriores.
+
+A calibração com casos reais, o consenso dos avaliadores e a decisão sobre qualquer regra automática continuam pendentes.

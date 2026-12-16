@@ -117,7 +117,7 @@ function ComparisonRadar({value}: {value:Comparison}) {
     </ol>
   </section>;
 }
-export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {reviewEnabled:boolean;linksEnabled?:boolean}) {
+export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false,profilesEnabled=false}: {reviewEnabled:boolean;linksEnabled?:boolean;profilesEnabled?:boolean}) {
   const [objective,setObjective]=useState("");
   const [process,setProcess]=useState("");
   const [loadedKey,setLoadedKey]=useState("");
@@ -341,7 +341,7 @@ export function PrismaRadarWorkspace({reviewEnabled,linksEnabled=false}: {review
     {scoped && radar && <>
       <Radar value={radar}/>
       <p className="break-all text-xs">ID da avaliação: {radar.assessmentId}</p>
-      <PrismaAxesReference />
+      <PrismaAxesReference key={"axes-"+radar.assessmentId+":"+radar.targetVersion+":"+radar.status} context={profilesEnabled?{objective:objective.trim(),caseId:process.trim(),assessment:radar.assessmentId}:undefined}/>
       {linksEnabled && radar.status==="validated" && <Link className={button}
         href={`/workspace/prisma/melhorias?objectiveId=${encodeURIComponent(objective)}&assessmentId=${encodeURIComponent(radar.assessmentId)}`}>Abrir plano de ação de melhorias</Link>}
 

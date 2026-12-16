@@ -33,11 +33,11 @@ export function useTask(){
   try{await fn();setMessage(ok);}catch(e){setError(e instanceof Error?e.message:"Falha na solicitação.");}
   finally{setBusy(false);}
  }
- return {run,busy,feedback:<><p role="status" className="text-teal-200">{busy?"Consultando…":message}</p>
+ return {run,busy,feedback:<>{(busy||message)&&<p role="status" className="text-teal-200">{busy?"Consultando…":message}</p>}
   {error&&<p role="alert" className="text-rose-300">{error}</p>}</>};
 }
-export function Assessment({data,name,label}:{data:Data;name:string;label:string}){
- return <label className="block min-w-0">{label}<select name={name} className={input} required defaultValue="">
+export function Assessment({data,name,label,initial}:{data:Data;name:string;label:string;initial?:string}){
+ return <label className="block min-w-0">{label}<select name={name} className={input} required defaultValue={initial??""}>
  <option value="">Selecione uma avaliação</option>
  {data.history.map(r=><option key={r.assessmentId} value={r.assessmentId}>{r.scope} · {r.periodStart} a {r.periodEnd} · {new Date(r.createdAt).toLocaleString("pt-BR")} · {r.assessmentId.slice(0,8)}</option>)}
  </select></label>;

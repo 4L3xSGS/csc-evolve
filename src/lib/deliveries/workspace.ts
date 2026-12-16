@@ -1,3 +1,5 @@
+import {supplemental} from "./profile-input";
+import {coverage,PROFILE_VERSION} from "../prisma/framework";
 import {benefits} from "./benefits";
 import {handoff} from "./handoff";
 import {isDeepStrictEqual} from "node:util";
@@ -64,11 +66,26 @@ export async function workspace(client:PgTransactionClient,actor:Actor,flags:Fla
   WHERE e.tenant_id=$1 AND e.objective_id=$2 AND e.case_id=$3 ORDER BY e.source_ref,e.id`,scope)).rows;
  const active=async(packet:Packet,available:Packet["refs"])=>{
   if(!packet.refs.length||packet.refs.some(x=>!available.some(y=>x.id===y.id&&x.ref===y.ref)))return false;
+  if(packet.profile&&packet.profile.version!==PROFILE_VERSION)return false;
   if(packet.code!=="A03")return true;
   if(!flags.radar||!packet.radar)return false;
   const fresh=await radar.radar(packet.radar.assessmentId);
   return fresh.processId===caseId&&isDeepStrictEqual(fresh,packet.radar);
  };
+ if(op==="profile.read"){
+  keys("assessment");
+  check(flags.radar,"Radar indisponível.",404);
+  const id=uuid(p.assessment);
+  const {rows}=await client.query<Version>(`SELECT d.id,d.author,d.revision,d.payload,d.recorded_at,r.outcome
+    FROM public.evolve_deliveries d LEFT JOIN public.evolve_delivery_reviews r USING(tenant_id,objective_id,id)
+    WHERE d.tenant_id=$1 AND d.objective_id=$2 AND d.case_id=$3 AND d.stream='A03'
+      AND d.payload->'radar'->>'assessmentId'=$4 ORDER BY d.revision DESC LIMIT 1`,[...scope,id]);
+  const v=rows[0];
+  if(!v||!v.payload.profile||v.outcome==="returned"||v.outcome==="rejected")return {reading:null};
+  check(await active(v.payload,await sources()),"Fontes, metas ou revisão alteradas. Atualize o A03.",409);
+  await audit(v.id,"profile.read",{assessment:id,revision:v.revision});
+  return {reading:{revision:v.revision,profile:v.payload.profile,raci:v.payload.raci??[],reviewed:v.outcome==="approved"}};
+ }
  if(op==="open"){
   keys();
   const {rows}=await client.query(`SELECT DISTINCT ON (stream) stream,revision FROM public.evolve_deliveries
@@ -84,10 +101,16 @@ export async function workspace(client:PgTransactionClient,actor:Actor,flags:Fla
  if(op.startsWith("handoff.")){
   check(flags.optimize,"Fluxo de Monitor indisponível.",404);
   await lock();
-  return handoff(client,scope,a,p,(await versions("A05"))[0],await sources(),record,audit);
+  const available=await sources();
+  const result=await handoff(client,scope,a,p,(await versions("A05"))[0],available,record,audit);
+  if(op!=="handoff.list")return result;
+  const plan=(await versions("A06"))[0];
+  const responsibilities=plan?.outcome==="approved"&&plan.payload.raci&&await active(plan.payload,available)
+    ?{revision:plan.revision,rows:plan.payload.raci}:null;
+  return {...result,responsibilities};
  }
  if(op.startsWith("product.")){
-  keys("code expected entries refs assessment id rationale outcome");
+  keys("code expected entries refs assessment id rationale outcome profile raci approvedNA");
   if(op==="product.export"){
    keys("code expected");await lock();const available=await sources(),pack:Version[]=[];
    const requested=p.code==="all"?codes:[str(p.code) as Product];fields(p.expected,codes.join(" "));
@@ -112,7 +135,7 @@ export async function workspace(client:PgTransactionClient,actor:Actor,flags:Fla
   await lock();const last=(await versions(code))[0],available=await sources();
   check((last?.revision??0)===p.expected,"Versão alterada. Reabra o histórico.",409);
   if(op==="product.save"){
-   keys("code expected entries refs assessment");const entries=lines(code,p.entries);
+   keys("code expected entries refs assessment profile raci");const entries=lines(code,p.entries);
    check(Array.isArray(p.refs)&&p.refs.length>0&&p.refs.length<=100&&new Set(p.refs).size===p.refs.length,"Selecione as evidências.");
    const refs=p.refs.map(id=>{
     const source=available.find(s=>s.id===id);check(source,"Fonte indisponível.",409);return source;
@@ -123,14 +146,26 @@ export async function workspace(client:PgTransactionClient,actor:Actor,flags:Fla
     snapshot=await radar.radar(uuid(p.assessment));check(snapshot.processId===caseId,"Avaliação incompatível.",409);
     check(Object.values(snapshot.evidenceByCriterion).flat().every(ref=>refs.some(s=>s.ref===ref)),"Inclua as fontes da avaliação.",409);
    }else check(!p.assessment);
-   return record(code,(last?.revision??0)+1,{code,entries,refs,radar:snapshot});
+   const supplement=supplemental(code,{profile:p.profile,raci:p.raci},refs);
+   return record(code,(last?.revision??0)+1,{code,entries,refs,radar:snapshot,...supplement});
   }
-  check(op==="product.review");keys("code expected id outcome rationale");
+  check(op==="product.review");keys("code expected id outcome rationale approvedNA");
   check(last&&last.id===p.id&&!last.outcome&&last.author!==a,"É necessária uma versão pendente de outro autor.",409);
   const outcome=str(p.outcome),rationale=str(p.rationale,1500);
   check(["approved","returned","rejected"].includes(outcome));
   check(await active(last.payload,available),"Fonte ou avaliação alterada. Crie outra versão.",409);
   if(code==="A03"&&outcome==="approved")check(last.payload.radar?.status==="validated","A03 exige PRISMA validado.",409);
+  const profile=last.payload.profile;
+  if(profile&&outcome==="approved"){
+   const na=profile.criteria.filter(x=>x.value==="NA").map(x=>x.id).sort();
+   const approved=p.approvedNA??[];
+   check(Array.isArray(approved)&&isDeepStrictEqual([...approved].sort(),na),"Confira explicitamente cada NA do perfil.",409);
+   const result=coverage(profile.criteria.map(x=>({...x,approvedNA:true})));
+   check(!result.missing.length,"Resolva os critérios obrigatórios sem evidência antes da aprovação.",409);
+   check(profile.minimum===null||(result.coverage!==null&&result.scored*100>=profile.minimum*result.applicable),
+     "Cobertura complementar abaixo da meta declarada ou sem critérios aplicáveis.",409);
+   await audit(last.id,"profile.reviewed",{approvedNA:na,profileVersion:profile.version});
+  }
   await client.query(`INSERT INTO public.evolve_delivery_reviews(tenant_id,objective_id,id,author,outcome,rationale)
    VALUES($1,$2,$3,$4,$5,$6)`,[t,objective,last.id,a,outcome,rationale]);await audit(last.id,outcome,{code});return {outcome};
  }

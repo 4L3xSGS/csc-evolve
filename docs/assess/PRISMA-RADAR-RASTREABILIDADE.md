@@ -33,7 +33,7 @@ Legenda: **T** evidência técnica; **P** parcial, não aprovado no aceite; **A*
 | CA01 | Quatro dimensões oficiais | Catálogo e motor testados na ordem D01–D04 | T |
 | CA02 | Escala fixa 0–6 | Motor, SVG e contrato | T |
 | CA03 | Cálculo sobre valores persistidos | PG com recarga, dados e fórmula versionada | T |
-| CA04 | A/B independentes | Retornam sem classificação; UI mostra 30 posições sem selecionar célula | T |
+| CA04 | A/B independentes | Radar sem conversão. A03 permite leitura humana exploratória com fontes por eixo. Simulação isolada e NE fora das 30 posições | T |
 | CA05 | Versão de metodologia | Persistida e verificada na leitura e comparações | T |
 | CA06 | Média dos critérios válidos | Testes com 4/3/5 e 0/3/6 | T |
 | CA07 | IMP com quatro pesos iguais | Motor, sem IMP definitivo parcial | T |

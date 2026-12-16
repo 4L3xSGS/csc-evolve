@@ -87,3 +87,31 @@ test("Revogação da sessão de entregas descarta dados exibidos",async({page})=
  await expect(page.getByText(/delivery-browser · 1 fonte/)).toHaveCount(0);
  await expect(page.getByRole("heading",{name:"Produtos do Assess"})).toHaveCount(0);
 });
+
+test("A03 móvel · par com evidências, RACI e versão consultável",async({page})=>{
+ await page.setViewportSize({width:390,height:840});await open(page,"prisma-calibration");
+ await page.getByRole("button",{name:/A03 ·/}).click();
+ await page.getByLabel("Avaliação PRISMA").selectOption({index:1});
+ for(const label of ["Interpretação dos gaps","Confiança e limitações"])await page.getByLabel(label).fill("Amostra de ensaio");
+ await page.getByLabel(/Incluir perfil/).check();
+ await page.getByLabel("Universo analisado").fill("Pedidos de ensaio");
+ await page.getByLabel("Amostra do recorte").fill("Dois pedidos");
+ await expect(page.getByText(/Leitura exploratória · Fora da matriz/)).toBeVisible();
+ for(const level of ["A5","B0"]){
+  const x=level[0];
+  await page.getByLabel("Eixo "+x+" observado").selectOption(level);
+  await page.getByLabel("Fonte de "+x).selectOption({index:1});
+  await page.getByLabel("Fundamento de "+x).fill("Evidência analisada no ensaio de "+x);
+ }
+ await page.getByLabel("Incluir matriz RACI").check();
+ await page.getByLabel("Atividade ou decisão").fill("Revisar solicitação");
+ await page.getByLabel("R · Quem executa").fill("Compras");
+ await page.getByLabel(/A · Quem responde/).fill("Gerência");
+ await page.getByLabel("Fonte de RACI 1").selectOption({index:1});
+ await fits(page);
+ await page.getByRole("button",{name:"Gerar versão"}).click();
+ await expect(page.getByText("Versão registrada para revisão.")).toBeVisible();
+ await expect(page.getByRole("table",{name:/Matriz A × B/}).getByRole("cell",{name:"A5 / B0: posição selecionada"})).toBeVisible();
+ await expect(page.getByText("Revisar solicitação",{exact:true})).toBeVisible();
+ await fits(page);
+});

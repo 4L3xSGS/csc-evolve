@@ -1,9 +1,10 @@
+import {coverage,complements,management,operational,pillars,guidance,position,reading,type Profile,type RaciRow} from "../prisma/framework";
 import {utils,write} from "xlsx";
 import {PROCESS_CATALOG} from "../prisma/catalog";
 import type {createPrismaStore} from "../prisma/radar-postgres";
 import {products,cents,type Product,type Download} from "./contract";
 export type Radar=Awaited<ReturnType<ReturnType<typeof createPrismaStore>["radar"]>>;
-export type Packet={code:Product;entries:string[][];refs:{id:string;ref:string}[];radar:Radar|null};
+export type Packet={code:Product;entries:string[][];refs:{id:string;ref:string}[];radar:Radar|null;profile?:Profile;raci?:RaciRow[]};
 export type Version={id:string;revision:number;author:string;recorded_at:Date;payload:Packet;outcome:"approved"|"returned"|"rejected"|null;
  reviewer:string|null;rationale:string|null;reviewed_at:Date|null};
 export function workbook(objective:string,caseId:string,versions:Version[]):Download{
@@ -36,7 +37,37 @@ export function workbook(objective:string,caseId:string,versions:Version[]):Down
      r.rationaleByCriterion[c.id]??null,(r.evidenceByCriterion[c.id]??[]).join(", ")]);
    }
   }
-  const sheet=utils.aoa_to_sheet(rows);sheet["!cols"]=[34,48,38,54,54,54,42,32].map(wch=>({wch}));
+  const {profile,raci}=v.payload;
+  if(profile){
+   const {a,b,target,criteria}=profile;
+   const summary=coverage(criteria.map(x=>({...x,approvedNA:true})));
+   rows.push([],["PRISMA EVOLVE","Perfil complementar em calibração",profile.version],
+    ["Pilar do IMP",pillars[0].name],
+    ["Universo",profile.universe,"Amostra",profile.sample],
+    ["Eixo","Leitura declarada","Fundamento","ID da evidência","Nível ou estágio"],
+    ["Gestão",a.level,a.reason,a.source,management.find(x=>x[0]===a.level)?.[1]??"Sem evidência"],
+    ["Inteligência operacional",b.level,b.reason,b.source,operational.find(x=>x[0]===b.level)?.[1]??"Sem evidência"],
+    ["Par exploratório",position(a.level,b.level)??"Fora da matriz",reading(a.level,b.level)],
+    ["Alvo B",target?.level??"Sem alvo","Valor",target?.value??null,"Risco",target?.risk??null,"Alçada",target?.mandate??null],
+    ["Supervisão e intervenção",profile.supervision],
+    ["Cobertura complementar",summary.coverage,"Mínimo declarado (%)",profile.minimum,"Pontuados",summary.scored,"Aplicáveis",summary.applicable],
+    ["Critério","Nome","Nota ou estado","Âncora","Justificativa","ID da fonte","Obrigatório","Numerador","Denominador","Unidade","Limitação","Lacuna","Ação","Responsável","Prazo","Pilar","Dimensão"]);
+   for(const c of criteria){
+    const descriptor=complements.find(x=>x.id===c.id)!;
+    const pillar=pillars.find(p=>p.dimensions.some(d=>d.criteria.includes(descriptor)))!;
+    const dimension=pillar.dimensions.find(d=>d.criteria.includes(descriptor))!;
+    rows.push([c.id,descriptor.name,c.value,typeof c.value==="number"?descriptor.anchors[c.value]:null,
+     c.reason,c.source,c.required?"Sim":"Não",c.measure?.numerator??null,c.measure?.denominator??null,c.measure?.unit??null,
+     c.limit,c.gap,c.action,c.owner,c.due,pillar.name,dimension.id+" · "+dimension.name]);
+   }
+   for(const advice of guidance(profile,raci??[],true))rows.push(["Sugestão para análise",advice]);
+  }
+  if(raci){
+   rows.push([],["Matriz RACI","Papéis declarados, sem concessão de acesso"],
+    ["Atividade","R · Executa","A · Responde e aprova","C · Consultado","I · Informado","ID da fonte"]);
+   for(const line of raci)rows.push([line.activity,line.r.join(", "),line.a,line.c.join(", "),line.i.join(", "),line.source]);
+  }
+  const sheet=utils.aoa_to_sheet(rows);sheet["!cols"]=[34,48,38,54,54,54,42,32,20,20,32,32,42,26,18,36,46].map(wch=>({wch}));
   utils.book_append_sheet(book,sheet,code);
  }
  return {bytes:new Uint8Array(write(book,{type:"array",bookType:"xlsx",compression:true}) as ArrayBuffer),

@@ -189,3 +189,68 @@ test("estimated, realized and independently verified benefits remain separate",a
  await toggle("delivery-ref",false);
  try{assert.equal((await send({op:"benefit.list"})).items.length,0);}finally{await toggle("delivery-ref",true);}
 });
+
+const model=load(new URL("prisma/framework.ts",lib));
+test("PRISMA · 24 rubricas, leituras independentes e cobertura com NA revisado",()=>{
+ const dimensions=model.pillars.flatMap(p=>p.dimensions),criteria=dimensions.flatMap(d=>d.criteria);
+ assert.equal(model.pillars.length,5);assert.equal(dimensions.length,12);
+ assert.equal(criteria.length,24);assert.equal(new Set(criteria.map(c=>c.id)).size,24);
+ assert.ok(criteria.every(c=>c.anchors.length===7&&c.anchors.every(Boolean)&&c.evidence));
+ const pairs=model.management.flatMap(([x])=>model.operational.map(([y])=>model.position(x,y)));
+ assert.equal(new Set(pairs).size,30);assert.ok(pairs.includes("A0 · B0"));
+ for(const [x,y] of [["NE","B3"],["A4","NE"],["A6","B0"],["A1","B5"]])assert.equal(model.position(x,y),null);
+ const rows=[{id:"PE01",value:0,required:true},{id:"PE02",value:"NA",required:true}];
+ assert.deepEqual(model.coverage(rows),{scored:1,applicable:2,coverage:0.5,missing:["PE02"]});
+ assert.equal(model.coverage(rows.map(r=>({...r,approvedNA:true}))).coverage,1);
+});
+test("A03 · fontes, perfis, revisão, RACI, planilha, isolamento e revogação",async()=>{
+ const processId="delivery-browser",source=processId+"-ref",id=await assessment(a,processId);
+ await store(reviewer).validate(id,randomUUID(),{approvedNA:[],rationale:"Revisão independente do ensaio"});
+ const blank={level:"NE",source:"",reason:""};
+ const criteria=model.complements.map(c=>({id:c.id,value:"NE",reason:"",source:"",required:false}));
+ Object.assign(criteria[0],{value:0,source,reason:"Ausência comprovada no ensaio",required:true});
+ Object.assign(criteria[1],{value:"NA",reason:"Atividade fora do recorte",required:true});
+ const profile={version:model.PROFILE_VERSION,universe:"Solicitações",sample:"Um turno",minimum:9,criteria,
+  a:{level:"A5",source,reason:"Ganho medido e incorporado"},b:{level:"B0",source,reason:"Trabalho manual observado"},target:null};
+ const raci=[{activity:"Conferir entrega",r:["Equipe"],a:"Gerência",c:[],i:["Solicitante"],source}];
+ const item={caseId:processId,refs:[source],assessment:id,profile,raci};
+ const read={op:"profile.read",caseId:processId,assessment:id};
+ assert.equal((await send(read)).reading,null);
+ const invalid=[{a:{...profile.a,level:"A6"}},{a:{...profile.a,level:"A0",source:""}},{b:{...profile.b,level:"B4"}},
+  {target:{level:"B3",risk:"Exceção",value:"Agilidade",mandate:""}},
+  {criteria:[{...criteria[0],source:""},...criteria.slice(1)]},
+  {criteria:[{...criteria[0],measure:{numerator:1,denominator:0,unit:"casos"}},...criteria.slice(1)]},
+  {criteria:[criteria[1],...criteria.slice(1)]}];
+ for(const patch of invalid)await assert.rejects(()=>save("A03",{...item,profile:{...profile,...patch}}));
+ for(const patch of [{r:[]},{a:"A, B"},{source:caseId+"-ref"}])
+  await assert.rejects(()=>save("A03",{...item,raci:[{...raci[0],...patch}]}));
+ const review={op:"product.review",caseId:processId,code:"A03",outcome:"approved",rationale:"Amostra revisada",approvedNA:[criteria[1].id]};
+ const first=await save("A03",{...item,profile:{...profile,b:blank,minimum:15}});
+ assert.equal((await send(read)).reading.profile.b.level,"NE");
+ await assert.rejects(()=>send({...review,expected:1,id:first.id},reviewer),{status:409});
+ const result=await save("A03",{...item,expected:1});
+ const command={...review,expected:2,id:result.id};
+ await assert.rejects(()=>send({...command,approvedNA:[]},reviewer),{status:409});
+ await assert.rejects(()=>send(command),{status:409});
+ await send(command,reviewer);
+ await assert.rejects(()=>send(read,b));
+ const saved=(await send(read)).reading;
+ assert.equal(saved.reviewed,true);assert.deepEqual(saved.raci,raci);
+ assert.equal((await send({...read,caseId})).reading,null);
+ const file={caseId:processId,op:"product.export",code:"A03",expected:{A03:2}};
+ const sheet=xlsx.read((await send(file)).bytes,{type:"array"}).Sheets.A03;
+ const cells=Object.values(sheet).map(c=>c.v);
+ for(const token of ["A5 · B0","Matriz RACI","Conferir entrega","PE01","Pessoas e controles","IA03"])assert.ok(cells.includes(token),token);
+ const plan=await save("A06",{caseId:processId,refs:[source],raci});
+ const list={caseId:processId,op:"handoff.list"};
+ assert.equal((await send(list)).responsibilities,null);
+ await send({...review,code:"A06",expected:1,id:plan.id,approvedNA:[]},reviewer);
+ assert.deepEqual((await send(list)).responsibilities,{revision:1,rows:raci});
+ await toggle("delivery-ref",false);
+ try{
+  await assert.rejects(()=>send(read),{status:409});
+  await assert.rejects(()=>send(file),{status:409});
+  assert.equal((await send(list)).responsibilities,null);
+  assert.equal((await send({caseId:processId,op:"product.history",code:"A03"})).items[0].payload,null);
+ }finally{await toggle("delivery-ref",true);}
+});

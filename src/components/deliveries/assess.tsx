@@ -1,4 +1,6 @@
 "use client";
+import {Supplement,fromForm} from "./profile-editor";
+import {ProfileView,RaciView} from "../prisma-axes";
 import {useState} from "react";
 import {products,codes,cents,type Product} from "@/lib/deliveries/contract";
 import type {Packet} from "@/lib/deliveries/products";
@@ -47,15 +49,17 @@ function Editor({context,data,reload,code,expected}:Session&{code:Product;expect
       <summary>{d.name} · {d.score??"sem nota"} · Gap {d.gap??"sem referência"}</summary>
       {d.criteria.map(c=><p key={c.id}>{c.id} · {c.score??c.status} · {v.payload?.radar?.rationaleByCriterion[c.id]} · {v.payload?.radar?.evidenceByCriterion[c.id]?.join(", ")}</p>)}
      </details>)}</div>}
+    {v.payload.profile?<ProfileView profile={v.payload.profile} raci={v.payload.raci??[]} reviewed={v.outcome==="approved"}/>:v.payload.raci&&<RaciView rows={v.payload.raci}/>}
     {v.rationale&&<p>Parecer · {v.rationale}</p>}
     {v.revision===expected&&<>
-     {code!=="A03"&&<button className={btn} onClick={()=>{setSeed(v);setCount(v.payload!.entries.length);}}>Usar como base</button>}
+     <button className={btn} onClick={()=>{setSeed(v);setCount(v.payload!.entries.length);}}>Usar como base</button>
      {v.outcome==="approved"&&<button className={solid} onClick={()=>task.run(()=>api({...context,op:"product.export",code,expected:{[code]:expected}}),"Arquivo preparado.")}>Baixar Excel</button>}
      {!v.outcome&&(v.own?<p>A revisão exige outro avaliador autorizado.</p>:<form className="space-y-3" onSubmit={e=>{
       const f=submit(e);void task.run(async()=>{
-       await api({...context,op:"product.review",code,id:v.id,expected,outcome:f.get("outcome"),rationale:f.get("rationale")});await refresh();
+       await api({...context,op:"product.review",code,id:v.id,expected,outcome:f.get("outcome"),rationale:f.get("rationale"),approvedNA:f.getAll("approvedNA")});await refresh();
       },"Parecer registrado.");
      }}>
+      {v.payload.profile?.criteria.filter(x=>x.value==="NA").map(x=><label key={x.id} className="block"><input type="checkbox" name="approvedNA" value={x.id}/> Confirmar NA de {x.id} · {x.reason}</label>)}
       <label>Decisão<select className={input} name="outcome" required defaultValue=""><option value="">Escolha</option><option value="approved">Aprovar</option><option value="returned">Solicitar ajustes</option><option value="rejected">Rejeitar</option></select></label>
       <label className="block">Justificativa<textarea name="rationale" className={input} required maxLength={1500}/></label>
       <button className={btn}>Registrar parecer</button></form>)}
@@ -66,12 +70,12 @@ function Editor({context,data,reload,code,expected}:Session&{code:Product;expect
    const form=submit(e);
    void task.run(async()=>{
     const entries=Array.from({length:count},(_,i)=>labels.map((_,j)=>form.get(i+"-"+j)));
-    await api({...context,op:"product.save",code,expected,entries,assessment:form.get("assessment"),refs:form.getAll("refs")});
+    await api({...context,op:"product.save",code,expected,entries,assessment:form.get("assessment"),...fromForm(form)});
     setCount(1);setSeed(null);await refresh();
    },"Versão registrada para revisão.");
   }}>
    <h4 className="font-semibold">Preparar versão {expected+1}</h4>
-   {code==="A03"&&<><Assessment name="assessment" label="Avaliação PRISMA" data={data}/><p>O radar fornece as notas. Uma avaliação preliminar permite somente preparar a versão.</p></>}
+   {code==="A03"&&<><Assessment name="assessment" label="Avaliação PRISMA" data={data} initial={seed?.payload?.radar?.assessmentId}/><p>O radar fornece as notas. Uma avaliação preliminar permite somente preparar a versão.</p></>}
    {code==="A06"&&<p>Use os dias 1 a 90 do plano.</p>}
    {code==="A07"&&<p>Use o mesmo período e valores em reais, sem separador de milhar. O saldo é uma hipótese.</p>}
    {Array.from({length:count},(_,i)=><fieldset key={i} className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -81,7 +85,8 @@ function Editor({context,data,reload,code,expected}:Session&{code:Product;expect
    {code!=="A03"&&<div className="flex flex-wrap gap-2">
     <button className={btn} disabled={count===30} type="button" onClick={()=>setCount(count+1)}>Adicionar registro</button>
     {count>1&&<button className={btn} type="button" onClick={()=>setCount(count-1)}>Remover último</button>}</div>}
-   <fieldset><legend>Fontes do caso</legend>{data.sources.map(s=><label key={s.id} className="block py-2">
+   <Supplement code={code} sources={data.sources} seed={seed?.payload??undefined}/>
+   <fieldset><legend>Fontes do caso</legend>{["A02","A03","A06"].includes(code)&&<p>As fontes escolhidas no perfil e na RACI já estão incluídas. Selecione também as demais fontes usadas, inclusive as do radar.</p>}{data.sources.map(s=><label key={s.id} className="block py-2">
     <input type="checkbox" name="refs" value={s.id} defaultChecked={seed?.payload?.refs.some(r=>r.id===s.id)}/> {s.ref} · {s.id}</label>)}
     {!data.sources.length&&<p>O caso precisa de uma evidência ativa.</p>}</fieldset>
    <button className={solid} disabled={!data.sources.length}>Gerar versão</button>
