@@ -34,10 +34,10 @@ export async function handleEvolveF3F4Post(request:Request,deps:EvolveHttpDeps):
  if(!valid(p.id))return json(400,{error:"Invalid id"});
  try{
   if(p.operation==="assess.create"){
-   if(!valid(p.title)||p.title.length>256||
+   if(!valid(p.title)||p.title.length>256||(p.sourceOptimizationId!==undefined&&!valid(p.sourceOptimizationId))||
      (p.evidenceRefs!==undefined&&(!Array.isArray(p.evidenceRefs)||p.evidenceRefs.length>50||!p.evidenceRefs.every(valid))))
      return json(400,{error:"Invalid case"});
-   const id=await deps.createAssessCase(principal,{id:p.id,title:p.title,evidenceRefs:p.evidenceRefs as string[]|undefined});
+   const id=await deps.createAssessCase(principal,{id:p.id,title:p.title,sourceOptimizationId:p.sourceOptimizationId as string|undefined,evidenceRefs:p.evidenceRefs as string[]|undefined});
    return id?json(201,{id,status:"draft"}):json(409,{error:"Case not created"});
   }
   if(p.operation==="execute.create"){

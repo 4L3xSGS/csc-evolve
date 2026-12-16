@@ -56,7 +56,12 @@ export function createEvolveHumanReviewPostgres(pool:PgScopedPool){
     const changed=await client.query<{version:number;status:string}>(`UPDATE evolve_optimizations
       SET decision=$1,version=version+1 WHERE id=$2 AND tenant_id=$3
       AND objective_id=$4 AND version=$5 AND decision IN ('proposed','needs_evidence')
-      RETURNING version,decision AS status`,[status,input.entityId,p.tenantId,p.objectiveId,input.expectedVersion]);
+      AND ($1 <> 'approved' OR EXISTS (
+        SELECT 1 FROM public.evolve_active_measurements m
+        WHERE m.tenant_id=$3 AND m.objective_id=$4 AND m.case_id=evolve_optimizations.case_id
+        AND m.observation_id=evolve_optimizations.observation_id AND m.source_ref=ANY($6::text[])
+      ))
+      RETURNING version,decision AS status`,[status,input.entityId,p.tenantId,p.objectiveId,input.expectedVersion,input.evidenceRefs]);
     result=changed.rows[0];
    }
    if(!result)throw Error("Review conflict or inaccessible record");

@@ -1,7 +1,7 @@
 name: Data Foundation PostgreSQL
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main, 'feat/**', 'release/evolve-integracao']
     paths:
       - 'db/**'
       - 'ai-service/**'

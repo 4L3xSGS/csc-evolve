@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main, 'feat/**', 'feature/prisma-maturity-radar', 'release/evolve-integracao']
   pull_request:
     branches: [main]
 jobs:
@@ -40,7 +40,7 @@ jobs:
       - run: npm run build
 
   lifecycle-browser:
-    if: github.ref == 'refs/heads/feat/agent-orchestration-contract' || github.head_ref == 'feat/agent-orchestration-contract'
+    if: github.ref == 'refs/heads/feat/agent-orchestration-contract' || github.head_ref == 'feat/agent-orchestration-contract' || github.ref == 'refs/heads/release/evolve-integracao' || github.head_ref == 'release/evolve-integracao'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

@@ -1,7 +1,7 @@
 name: Methodology examples browser homologation
 on:
   push:
-    branches: [feat/methodology-example-library]
+    branches: [feat/methodology-example-library, release/evolve-integracao]
   workflow_dispatch:
 permissions:
   contents: read

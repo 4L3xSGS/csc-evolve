@@ -1,0 +1,1698 @@
+{
+  "capturedUtc": "2026-12-11T02:01:00Z",
+  "base": {
+    "ref": "main",
+    "sha": "b2491ad70e995bf36773074763105989370928ed"
+  },
+  "sourceCandidate": {
+    "ref": "feature/prisma-maturity-radar",
+    "sha": "a2e21d41b1170a406377c0f27eda1b5b6f4b8434"
+  },
+  "branches": [
+    {
+      "refs": [
+        "docs/consolidacao-evolve-prisma-2026-12-09"
+      ],
+      "sha": "6924775d722400959fa0a31c2dd6ffd93f278161",
+      "status": "ahead",
+      "ahead": 1,
+      "behind": 0,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "docs/evolve-authenticated-api-integration"
+      ],
+      "sha": "9692e708842fcc61518f66c9a456393ac13c71e0",
+      "status": "diverged",
+      "ahead": 1,
+      "behind": 231,
+      "changedPathCount": 1
+    },
+    {
+      "refs": [
+        "docs/free-preview-v0.6"
+      ],
+      "sha": "2bf14223987320a3ae2444c9113ac211aedf6853",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 287,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "docs/method-intelligence-engine-spec"
+      ],
+      "sha": "e9a6c972b0e902f6ccdc757d70b47591f965a6b9",
+      "status": "diverged",
+      "ahead": 13,
+      "behind": 168,
+      "changedPathCount": 9
+    },
+    {
+      "refs": [
+        "feat/a2-contextual-method-explanations"
+      ],
+      "sha": "f3252af554d934cdf237e64f2ffa8f46b7741c1a",
+      "status": "ahead",
+      "ahead": 3,
+      "behind": 0,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feat/a3-supervised-orchestration-contract"
+      ],
+      "sha": "dff21056afcd8a60153f926cc954e7e8fbefba38",
+      "status": "ahead",
+      "ahead": 3,
+      "behind": 0,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feat/agent-orchestration-contract"
+      ],
+      "sha": "b04be7d9677bdd196772b70431667b5cd732ed92",
+      "status": "diverged",
+      "ahead": 13,
+      "behind": 14,
+      "changedPathCount": 9
+    },
+    {
+      "refs": [
+        "feat/assess-anonymous-case-studies"
+      ],
+      "sha": "2e27a2e16ae56d6d62e823c1260a8098c6e5ac84",
+      "status": "diverged",
+      "ahead": 4,
+      "behind": 5,
+      "changedPathCount": 1
+    },
+    {
+      "refs": [
+        "feat/assess-evidence-quality-gates"
+      ],
+      "sha": "8f54a810f1b00b71121df0068dd911b56a6dfb9d",
+      "status": "diverged",
+      "ahead": 90,
+      "behind": 168,
+      "changedPathCount": 39
+    },
+    {
+      "refs": [
+        "feat/assess-execute-handoff-reference"
+      ],
+      "sha": "b8e1cdc6a3d02eb33950ec57985027bbfa955508",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 192,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "feat/assess-nextdrop-client-showcase"
+      ],
+      "sha": "233175e41adb5343585ba56f15ab6e03228dc2f9",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 192,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "feat/assess-nextdrop-reference-case"
+      ],
+      "sha": "1c0baae5f83d42f39662bf307b7bc3ca520f7468",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 196,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "feat/automation-architect-nextdrop"
+      ],
+      "sha": "95b2df2707d6e75b48f42f44aca2c438c4927204",
+      "status": "ahead",
+      "ahead": 5,
+      "behind": 0,
+      "changedPathCount": 45
+    },
+    {
+      "refs": [
+        "feat/cbok-bptrends-technique-guides"
+      ],
+      "sha": "9f183cc3ff6139e93657e698eceab2e608fa7806",
+      "status": "diverged",
+      "ahead": 4,
+      "behind": 3,
+      "changedPathCount": 4
+    },
+    {
+      "refs": [
+        "feat/dashboard-refresh"
+      ],
+      "sha": "44a0c367768965c03a3efe356fc1a9e69121a8ea",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 292,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "feat/descriptive-methodology-guides"
+      ],
+      "sha": "7246dee55b43fe05d155d2921190656d7cf99b44",
+      "status": "diverged",
+      "ahead": 4,
+      "behind": 1,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feat/evolve-ai-agentic-integration-v1-5"
+      ],
+      "sha": "cc65c5784a0586badefb2ce39f3c3683fed1aab4",
+      "status": "diverged",
+      "ahead": 7,
+      "behind": 281,
+      "changedPathCount": 7
+    },
+    {
+      "refs": [
+        "feat/evolve-ai-agents-foundation-v1-8"
+      ],
+      "sha": "901633d6ea33f0aff4536d93414c422ff9bb6917",
+      "status": "diverged",
+      "ahead": 34,
+      "behind": 224,
+      "changedPathCount": 32
+    },
+    {
+      "refs": [
+        "feat/evolve-ai-execute-optimize-v1-2"
+      ],
+      "sha": "dfed8e1f791cb054da2e82bc36faa2481134d179",
+      "status": "diverged",
+      "ahead": 16,
+      "behind": 288,
+      "changedPathCount": 16
+    },
+    {
+      "refs": [
+        "feat/evolve-ai-knowledge-benchmark-v1-4"
+      ],
+      "sha": "c3ffeb3151776d3d3a68262e418417242d2461f3",
+      "status": "diverged",
+      "ahead": 8,
+      "behind": 281,
+      "changedPathCount": 7
+    },
+    {
+      "refs": [
+        "feat/evolve-ai-knowledge-v1-9"
+      ],
+      "sha": "f7a6f128c2668e9ba0cd81134ffc396d5be66851",
+      "status": "diverged",
+      "ahead": 28,
+      "behind": 223,
+      "changedPathCount": 24
+    },
+    {
+      "refs": [
+        "feat/evolve-ai-teams-rag-v1-3"
+      ],
+      "sha": "1c3c9209753d1fba4b3dfc268cc0bb5e427d1d81",
+      "status": "diverged",
+      "ahead": 5,
+      "behind": 281,
+      "changedPathCount": 4
+    },
+    {
+      "refs": [
+        "feat/evolve-authz-runtime-v1-7"
+      ],
+      "sha": "85e2757ff9f08d8f55612e06cffcbef80991c858",
+      "status": "diverged",
+      "ahead": 21,
+      "behind": 286,
+      "changedPathCount": 18
+    },
+    {
+      "refs": [
+        "feat/evolve-chain-e2e-relationships"
+      ],
+      "sha": "74f54c98614bdff4ff619f4b6dbed714590f4366",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 192,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "feat/evolve-data-governance-v1-6"
+      ],
+      "sha": "8c9c7009374c13076fb1dae4d5e970b250ce9ab1",
+      "status": "diverged",
+      "ahead": 22,
+      "behind": 286,
+      "changedPathCount": 17
+    },
+    {
+      "refs": [
+        "feat/evolve-demo-shared-operational-state"
+      ],
+      "sha": "357bb897eca437c615cadc66d8b13f20ab8f4e4c",
+      "status": "diverged",
+      "ahead": 6,
+      "behind": 253,
+      "changedPathCount": 5
+    },
+    {
+      "refs": [
+        "feat/evolve-enterprise-e2e-architecture"
+      ],
+      "sha": "cdb8296dadd6154a90a3d951200308331adbbe50",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 203,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "feat/evolve-initiatives-wire-contract"
+      ],
+      "sha": "38231a1340305e86d1d79a454c205873f9f021f1",
+      "status": "diverged",
+      "ahead": 4,
+      "behind": 234,
+      "changedPathCount": 4
+    },
+    {
+      "refs": [
+        "feat/evolve-library-catalog-v2-0"
+      ],
+      "sha": "c38d6e2940429af417f92abf6070d8ae56cd8793",
+      "status": "diverged",
+      "ahead": 5,
+      "behind": 222,
+      "changedPathCount": 5
+    },
+    {
+      "refs": [
+        "feat/evolve-macrocapability-storytelling"
+      ],
+      "sha": "2cbfd2b18e35a0d2e4fdeb3ea69032cb77f2899c",
+      "status": "diverged",
+      "ahead": 5,
+      "behind": 239,
+      "changedPathCount": 5
+    },
+    {
+      "refs": [
+        "feat/evolve-methodology-experience"
+      ],
+      "sha": "1508ce20db7a172ff225a3fbdab5252dc5c22e0f",
+      "status": "diverged",
+      "ahead": 6,
+      "behind": 240,
+      "changedPathCount": 5
+    },
+    {
+      "refs": [
+        "feat/evolve-onboarding-config-v1"
+      ],
+      "sha": "87a4cb199fce732283deb9ab784ebba264e08e12",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 284,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "feat/evolve-organization-access-adapter"
+      ],
+      "sha": "ba7e7d433ab9b3a5e143eebec747544ae1b57765",
+      "status": "diverged",
+      "ahead": 3,
+      "behind": 230,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feat/evolve-organization-discovery-adapter"
+      ],
+      "sha": "808d31e2b6f3836fe175917f44ddf825d30b8587",
+      "status": "diverged",
+      "ahead": 4,
+      "behind": 228,
+      "changedPathCount": 4
+    },
+    {
+      "refs": [
+        "feat/evolve-staging-preflight-checks"
+      ],
+      "sha": "c4eac6efa1fe758c90a62da56f7a4023e7e8b525",
+      "status": "diverged",
+      "ahead": 3,
+      "behind": 235,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feat/evolve-staging-readiness"
+      ],
+      "sha": "77a0fef13f15deddde6f7f30a6a8d5953788e6c1",
+      "status": "diverged",
+      "ahead": 1,
+      "behind": 237,
+      "changedPathCount": 1
+    },
+    {
+      "refs": [
+        "feat/evolve-tenant-access-verification"
+      ],
+      "sha": "b5168b6559302639e197c20a74d529d68a6ac4ec",
+      "status": "diverged",
+      "ahead": 5,
+      "behind": 230,
+      "changedPathCount": 4
+    },
+    {
+      "refs": [
+        "feat/evolve-unified-design-system"
+      ],
+      "sha": "8e0e59552e9d4663992d619a17143c7f50ad37b4",
+      "status": "diverged",
+      "ahead": 9,
+      "behind": 250,
+      "changedPathCount": 9
+    },
+    {
+      "refs": [
+        "feat/evolve-v1-7-main-integration"
+      ],
+      "sha": "a7e30436525cc88ff917910088f17c6eff543c56",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 261,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "feat/evolve-v1-8-oidc-authorization-preflight"
+      ],
+      "sha": "9362404612431696ceb65b138f4b5e9f4a7f2ab6",
+      "status": "diverged",
+      "ahead": 3,
+      "behind": 255,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "feat/evolve-v1-8-portal-backend-contract"
+      ],
+      "sha": "805fb727fc5ca090e44a8e94bf91ea2ca0352bb4",
+      "status": "diverged",
+      "ahead": 2,
+      "behind": 258,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "feat/evolve-v1-8-secure-session-gate"
+      ],
+      "sha": "dfd8ea26be7f56d0f13f0cbf0ffb04bf20537f68",
+      "status": "diverged",
+      "ahead": 3,
+      "behind": 256,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feat/evolve-v1-9-auth0-login"
+      ],
+      "sha": "71d7c0f624648fd0ccba48a9d8baafce25807f60",
+      "status": "diverged",
+      "ahead": 9,
+      "behind": 252,
+      "changedPathCount": 9
+    },
+    {
+      "refs": [
+        "feat/evolve-v2-1-process-update-audit"
+      ],
+      "sha": "8d200bc03191b30bcf8dbc46caf7bb9497d6217c",
+      "status": "diverged",
+      "ahead": 4,
+      "behind": 248,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feat/evolve-v2-2-initiatives-api"
+      ],
+      "sha": "729efda90dabd3896eedccfd2ff68cb0b6b60b8c",
+      "status": "diverged",
+      "ahead": 5,
+      "behind": 247,
+      "changedPathCount": 4
+    },
+    {
+      "refs": [
+        "feat/evolve-v2-3-initiative-approval"
+      ],
+      "sha": "66fe6163d886812565418225833c722b2bab29ca",
+      "status": "diverged",
+      "ahead": 2,
+      "behind": 245,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "feat/evolve-v2-3-initiative-lifecycle"
+      ],
+      "sha": "1b17bad57099ed0e629a9df004d64df1402eb90c",
+      "status": "diverged",
+      "ahead": 2,
+      "behind": 246,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "feat/evolve-v2-4-initiative-execution"
+      ],
+      "sha": "d7b7b902b17b4a8d7b2ffc04c5033d8649664576",
+      "status": "diverged",
+      "ahead": 2,
+      "behind": 244,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "feat/evolve-v2-5-initiative-completion"
+      ],
+      "sha": "7466ac579e5ee0fee9ce8988914321c1d2153cc6",
+      "status": "diverged",
+      "ahead": 2,
+      "behind": 243,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "feat/evolve-v2-6-monitor-value-summary"
+      ],
+      "sha": "cc4cdb4d44faac3705484ce87044d8ab76844e9c",
+      "status": "diverged",
+      "ahead": 4,
+      "behind": 242,
+      "changedPathCount": 4
+    },
+    {
+      "refs": [
+        "feat/evolve-v2-7-monitor-contract"
+      ],
+      "sha": "4795127e4815908cae153083aaccf49a1dc49626",
+      "status": "diverged",
+      "ahead": 5,
+      "behind": 241,
+      "changedPathCount": 5
+    },
+    {
+      "refs": [
+        "feat/evolve-v2-8-monitor-dashboard"
+      ],
+      "sha": "e318e5957270ada8e1bba6d5f1396e8d7c165d13",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 240,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "feat/evolve-v2-api-contract-hardening"
+      ],
+      "sha": "920951eafb6a4dcf32cda9d8f04adadec1663395",
+      "status": "diverged",
+      "ahead": 7,
+      "behind": 251,
+      "changedPathCount": 6
+    },
+    {
+      "refs": [
+        "feat/evolve-v2-contract-rebase"
+      ],
+      "sha": "6dafa0e2c4fb9afdbf0e4ec12ba1afb4adcc0448",
+      "status": "diverged",
+      "ahead": 6,
+      "behind": 249,
+      "changedPathCount": 6
+    },
+    {
+      "refs": [
+        "feat/evolve-visual-home-v1"
+      ],
+      "sha": "55a6935a25343c441fa1b4b0f94f9b7451639f07",
+      "status": "diverged",
+      "ahead": 3,
+      "behind": 258,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "feat/f1-postgres16-ci-reproduction"
+      ],
+      "sha": "32a6c2f13283ea103c2619360db90dad72b28b42",
+      "status": "ahead",
+      "ahead": 2,
+      "behind": 0,
+      "changedPathCount": 1
+    },
+    {
+      "refs": [
+        "feat/f1-postgres16-diagnostics"
+      ],
+      "sha": "6838c3aa008be6d39ae48f8e74649cdb2ea492f6",
+      "status": "diverged",
+      "ahead": 95,
+      "behind": 168,
+      "changedPathCount": 40
+    },
+    {
+      "refs": [
+        "feat/html-suite-history-v1-1"
+      ],
+      "sha": "f604fef46540ccdd713c30932d5500ca8d80ce5d",
+      "status": "diverged",
+      "ahead": 7,
+      "behind": 288,
+      "changedPathCount": 7
+    },
+    {
+      "refs": [
+        "feat/implementation-planner-nextdrop"
+      ],
+      "sha": "a8ff101aa25be88a90db1c6439d3458cdef20e45",
+      "status": "ahead",
+      "ahead": 4,
+      "behind": 0,
+      "changedPathCount": 39
+    },
+    {
+      "refs": [
+        "feat/interactive-methodology-guides"
+      ],
+      "sha": "6c9cb517c2f68cd2e988240c3b6768e06575e215",
+      "status": "diverged",
+      "ahead": 10,
+      "behind": 3,
+      "changedPathCount": 8
+    },
+    {
+      "refs": [
+        "feat/interactive-methodology-guides-rebased"
+      ],
+      "sha": "93681a54b13499b8d4f050e3f85a9379b78b53bb",
+      "status": "diverged",
+      "ahead": 6,
+      "behind": 2,
+      "changedPathCount": 6
+    },
+    {
+      "refs": [
+        "feat/interactive-workspace-v0.5"
+      ],
+      "sha": "c3570c8470e712a9482eac8a248f859a04d9d9f9",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 289,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "feat/library-api-contracts-v3-2"
+      ],
+      "sha": "a5c4b4da11cad509bc05ec3c4d0d95f1d8eff443",
+      "status": "diverged",
+      "ahead": 34,
+      "behind": 218,
+      "changedPathCount": 30
+    },
+    {
+      "refs": [
+        "feat/library-authorized-pagination-v2-9"
+      ],
+      "sha": "f6168ff17532fd01d59e0a99e8838758cfc70444",
+      "status": "diverged",
+      "ahead": 24,
+      "behind": 218,
+      "changedPathCount": 20
+    },
+    {
+      "refs": [
+        "feat/library-document-service-v2-4"
+      ],
+      "sha": "506857693196a0fdc3a7369f61b37a6ee49002ea",
+      "status": "diverged",
+      "ahead": 3,
+      "behind": 218,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feat/library-documents-v2-1"
+      ],
+      "sha": "175a4110c788d42602393047cf43b2761a5a6221",
+      "status": "diverged",
+      "ahead": 4,
+      "behind": 221,
+      "changedPathCount": 4
+    },
+    {
+      "refs": [
+        "feat/library-integration-v3-0"
+      ],
+      "sha": "3768c0550dab76ad31fbac0d57efb6d974983c47",
+      "status": "diverged",
+      "ahead": 29,
+      "behind": 218,
+      "changedPathCount": 25
+    },
+    {
+      "refs": [
+        "feat/library-postgres-repository-v2-2"
+      ],
+      "sha": "5e3316d759b70a0ba4f4203f4a6a4750d14043b0",
+      "status": "diverged",
+      "ahead": 5,
+      "behind": 220,
+      "changedPathCount": 4
+    },
+    {
+      "refs": [
+        "feat/library-runtime-hardening-v2-8"
+      ],
+      "sha": "88a74efa456e4dc505b9308b7b4caf9f3eea9852",
+      "status": "diverged",
+      "ahead": 21,
+      "behind": 218,
+      "changedPathCount": 17
+    },
+    {
+      "refs": [
+        "feat/library-runtime-tests-v3-1"
+      ],
+      "sha": "d1c29f0cea394dc03a6604fd0c1a6f32ec2270fe",
+      "status": "diverged",
+      "ahead": 31,
+      "behind": 218,
+      "changedPathCount": 27
+    },
+    {
+      "refs": [
+        "feat/library-storage-v2-3"
+      ],
+      "sha": "5d002130e9e72e70e4b368b8143259e380d04fed",
+      "status": "diverged",
+      "ahead": 3,
+      "behind": 219,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feat/library-tenant-sql-pool-v2-6"
+      ],
+      "sha": "944acfcb26d53f58ed6cc77120727451861c2328",
+      "status": "diverged",
+      "ahead": 17,
+      "behind": 218,
+      "changedPathCount": 13
+    },
+    {
+      "refs": [
+        "feat/library-version-reader-v2-5"
+      ],
+      "sha": "b8a5af86af6e53f864d432ca53c5b21e28593bd3",
+      "status": "diverged",
+      "ahead": 6,
+      "behind": 218,
+      "changedPathCount": 6
+    },
+    {
+      "refs": [
+        "feat/methodology-example-library"
+      ],
+      "sha": "70eebcb2ff0a51a3e8c38ee356aac8725e9f4bb7",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 6,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "feat/nextdrop-improvement-plan-xls"
+      ],
+      "sha": "4df6d052015a04b95d21919f7f8b4be46ccdedf9",
+      "status": "ahead",
+      "ahead": 6,
+      "behind": 0,
+      "changedPathCount": 47
+    },
+    {
+      "refs": [
+        "feat/operations-dashboard-v0.3"
+      ],
+      "sha": "4d7d188a7231b3472552fcbef9463f04a7708502",
+      "status": "diverged",
+      "ahead": 11,
+      "behind": 295,
+      "changedPathCount": 11
+    },
+    {
+      "refs": [
+        "feat/organization-membership-discovery"
+      ],
+      "sha": "4ef58068418de9abaaad1fbe7992b39135258bfb",
+      "status": "diverged",
+      "ahead": 7,
+      "behind": 228,
+      "changedPathCount": 6
+    },
+    {
+      "refs": [
+        "feat/portal-v0.1"
+      ],
+      "sha": "c984725763a4309a997872804d9a5f59f8b0cb80",
+      "status": "diverged",
+      "ahead": 26,
+      "behind": 296,
+      "changedPathCount": 18
+    },
+    {
+      "refs": [
+        "feat/portal-visual-v0.4"
+      ],
+      "sha": "66d3845c91faaee335320ed8d97fc7b696bc30b4",
+      "status": "diverged",
+      "ahead": 2,
+      "behind": 294,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "feat/prisma-process-radar"
+      ],
+      "sha": "dc4ba10d79343d858510972d76bd9c6607bffe17",
+      "status": "ahead",
+      "ahead": 7,
+      "behind": 0,
+      "changedPathCount": 56
+    },
+    {
+      "refs": [
+        "feat/production-readonly-visual-homologation"
+      ],
+      "sha": "503a7fd32db960d42bcf435d872075b9b91baa8e",
+      "status": "diverged",
+      "ahead": 3,
+      "behind": 13,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "feat/real-company-product-cases"
+      ],
+      "sha": "adc2b33318a976f2b0e1ab389c02c8f4a30de6dd",
+      "status": "diverged",
+      "ahead": 4,
+      "behind": 4,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feat/workspace-authenticated-guard-v2"
+      ],
+      "sha": "b27c1721b95740e38ab877af75fc44fb2b4285b9",
+      "status": "diverged",
+      "ahead": 2,
+      "behind": 232,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "feat/workspace-organization-selector-shell"
+      ],
+      "sha": "3c6d0d10b736615eae4e9fc72f8f38bfc1bd02ad",
+      "status": "diverged",
+      "ahead": 4,
+      "behind": 226,
+      "changedPathCount": 4
+    },
+    {
+      "refs": [
+        "feat/workspace-server-token-gate"
+      ],
+      "sha": "7230279e1745443ea4f010ec619723521b5f295f",
+      "status": "diverged",
+      "ahead": 3,
+      "behind": 225,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feat/workspace-token-boundary-v1"
+      ],
+      "sha": "5bba01ebb9925255b9d280abe9d310646f730525",
+      "status": "diverged",
+      "ahead": 3,
+      "behind": 224,
+      "changedPathCount": 3
+    },
+    {
+      "refs": [
+        "feature/prisma-maturity-radar"
+      ],
+      "sha": "a2e21d41b1170a406377c0f27eda1b5b6f4b8434",
+      "status": "ahead",
+      "ahead": 5,
+      "behind": 0,
+      "changedPathCount": 98
+    },
+    {
+      "refs": [
+        "fix/evolve-auth0-unconfigured-middleware"
+      ],
+      "sha": "6294a04a77373b15740fef5a559b585b1984b837",
+      "status": "diverged",
+      "ahead": 2,
+      "behind": 251,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "fix/evolve-monitor-decimal-contract"
+      ],
+      "sha": "e6a47fc51e85d0ca7f90973762276c8f2b6a347f",
+      "status": "diverged",
+      "ahead": 5,
+      "behind": 234,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "fix/evolve-navigation-audit-v1"
+      ],
+      "sha": "b2fb4d5bae190ee3b08c74126e4911f61f0ce3d0",
+      "status": "diverged",
+      "ahead": 2,
+      "behind": 255,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "fix/evolve-stabilization-api-failclosed"
+      ],
+      "sha": "8fab3ad5cb8808aa59f5d77c32199930fec6dee4",
+      "status": "diverged",
+      "ahead": 2,
+      "behind": 238,
+      "changedPathCount": 2
+    },
+    {
+      "refs": [
+        "fix/evolve-v1-7-postgres-ci-schema"
+      ],
+      "sha": "482e0be50765426da5f0edabd4e3f5cd5d9202b3",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 259,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "fix/evolve-v1-7-rls-test-rollback"
+      ],
+      "sha": "3e749cb63fd2953480f9bf5d4560d5db3eabe852",
+      "status": "diverged",
+      "ahead": 1,
+      "behind": 258,
+      "changedPathCount": 1
+    },
+    {
+      "refs": [
+        "fix/f3-f6-human-review-pg16-homologation"
+      ],
+      "sha": "cecaca5a2aec3ed00ab32ffc870dcb4fea70b9c9",
+      "status": "diverged",
+      "ahead": 1,
+      "behind": 23,
+      "changedPathCount": 1
+    },
+    {
+      "refs": [
+        "main"
+      ],
+      "sha": "b2491ad70e995bf36773074763105989370928ed",
+      "status": "identical",
+      "ahead": 0,
+      "behind": 0,
+      "changedPathCount": 0
+    },
+    {
+      "refs": [
+        "review/evolve-a3-process-designer-quality-reviewer"
+      ],
+      "sha": "78b75f81b6922316c0f1286c97060a35ab43c7cd",
+      "status": "ahead",
+      "ahead": 3,
+      "behind": 0,
+      "changedPathCount": 33
+    },
+    {
+      "refs": [
+        "test/evolve-navigation-regression"
+      ],
+      "sha": "0c532b38d65e054b15fa4b1af3dea1052ab7d9d5",
+      "status": "diverged",
+      "ahead": 5,
+      "behind": 254,
+      "changedPathCount": 4
+    },
+    {
+      "refs": [
+        "test/evolve-tenant-rls-process-membership"
+      ],
+      "sha": "14e9ffc820925f75ad43724130f2990a5aa0dca9",
+      "status": "diverged",
+      "ahead": 1,
+      "behind": 237,
+      "changedPathCount": 1
+    }
+  ],
+  "pullRequests": {
+    "open": [
+      {
+        "n": 96,
+        "title": "PRISMA Maturity Radar: avaliação, histórico e plano rastreável com AI-02",
+        "ref": "feature/prisma-maturity-radar",
+        "sha": "a2e21d41b1170a406377c0f27eda1b5b6f4b8434",
+        "base": "main",
+        "draft": true
+      },
+      {
+        "n": 95,
+        "title": "EVOLVE: radar PRISMA de maturidade por processo no painel",
+        "ref": "feat/prisma-process-radar",
+        "sha": "dc4ba10d79343d858510972d76bd9c6607bffe17",
+        "base": "feat/nextdrop-improvement-plan-xls",
+        "draft": true
+      },
+      {
+        "n": 94,
+        "title": "EVOLVE: exportar plano de ação de melhorias do AI-02 em XLS",
+        "ref": "feat/nextdrop-improvement-plan-xls",
+        "sha": "4df6d052015a04b95d21919f7f8b4be46ccdedf9",
+        "base": "feat/automation-architect-nextdrop",
+        "draft": true
+      },
+      {
+        "n": 93,
+        "title": "EVOLVE: AI-02 Automation Architect para o piloto NextDrop",
+        "ref": "feat/automation-architect-nextdrop",
+        "sha": "95b2df2707d6e75b48f42f44aca2c438c4927204",
+        "base": "feat/implementation-planner-nextdrop",
+        "draft": true
+      },
+      {
+        "n": 92,
+        "title": "Atualizar a documentação do EVOLVE e consolidar o PRISMA no Assess",
+        "ref": "docs/consolidacao-evolve-prisma-2026-12-09",
+        "sha": "6924775d722400959fa0a31c2dd6ffd93f278161",
+        "base": "main",
+        "draft": true
+      },
+      {
+        "n": 91,
+        "title": "EVOLVE: Implementation Planner para o piloto NextDrop",
+        "ref": "feat/implementation-planner-nextdrop",
+        "sha": "a8ff101aa25be88a90db1c6439d3458cdef20e45",
+        "base": "review/evolve-a3-process-designer-quality-reviewer",
+        "draft": true
+      },
+      {
+        "n": 90,
+        "title": "EVOLVE: revisão humana A3, Process Designer e Quality Reviewer",
+        "ref": "review/evolve-a3-process-designer-quality-reviewer",
+        "sha": "78b75f81b6922316c0f1286c97060a35ab43c7cd",
+        "base": "main",
+        "draft": true
+      },
+      {
+        "n": 89,
+        "title": "ci(f1): isolated PostgreSQL 16 diagnostic reproduction (no production changes)",
+        "ref": "feat/f1-postgres16-ci-reproduction",
+        "sha": "32a6c2f13283ea103c2619360db90dad72b28b42",
+        "base": "main",
+        "draft": true
+      },
+      {
+        "n": 88,
+        "title": "feat(a3): supervised orchestration contract and NextDrop tests",
+        "ref": "feat/a3-supervised-orchestration-contract",
+        "sha": "dff21056afcd8a60153f926cc954e7e8fbefba38",
+        "base": "main",
+        "draft": true
+      },
+      {
+        "n": 87,
+        "title": "ci(f1): isolated PostgreSQL 16 diagnostics with persistent logs",
+        "ref": "feat/f1-postgres16-diagnostics",
+        "sha": "6838c3aa008be6d39ae48f8e74649cdb2ea492f6",
+        "base": "feat/assess-evidence-quality-gates",
+        "draft": true
+      },
+      {
+        "n": 86,
+        "title": "feat(ai): A2 contextual method explanations and guarded tests",
+        "ref": "feat/a2-contextual-method-explanations",
+        "sha": "f3252af554d934cdf237e64f2ffa8f46b7741c1a",
+        "base": "main",
+        "draft": true
+      },
+      {
+        "n": 83,
+        "title": "feat(journey): interactive methodology guides for all 34 techniques",
+        "ref": "feat/interactive-methodology-guides",
+        "sha": "6c9cb517c2f68cd2e988240c3b6768e06575e215",
+        "base": "main",
+        "draft": false
+      },
+      {
+        "n": 79,
+        "title": "ASSESS: casos reais anonimizados e exemplos práticos dos Produtos 01–03",
+        "ref": "feat/assess-anonymous-case-studies",
+        "sha": "2e27a2e16ae56d6d62e823c1260a8098c6e5ac84",
+        "base": "main",
+        "draft": false
+      },
+      {
+        "n": 75,
+        "title": "feat(assess): fundação de qualidade e revisão de evidências",
+        "ref": "feat/assess-evidence-quality-gates",
+        "sha": "8f54a810f1b00b71121df0068dd911b56a6dfb9d",
+        "base": "main",
+        "draft": true
+      },
+      {
+        "n": 69,
+        "title": "Consolidate Library v2.5–v3.2 for CI validation",
+        "ref": "feat/library-api-contracts-v3-2",
+        "sha": "a5c4b4da11cad509bc05ec3c4d0d95f1d8eff443",
+        "base": "main",
+        "draft": false
+      },
+      {
+        "n": 68,
+        "title": "Library strict HTTP contracts v3.2",
+        "ref": "feat/library-api-contracts-v3-2",
+        "sha": "a5c4b4da11cad509bc05ec3c4d0d95f1d8eff443",
+        "base": "feat/library-runtime-tests-v3-1",
+        "draft": false
+      },
+      {
+        "n": 67,
+        "title": "Library executable runtime tests v3.1",
+        "ref": "feat/library-runtime-tests-v3-1",
+        "sha": "d1c29f0cea394dc03a6604fd0c1a6f32ec2270fe",
+        "base": "feat/library-integration-v3-0",
+        "draft": false
+      },
+      {
+        "n": 66,
+        "title": "Library integration preparation v3.0",
+        "ref": "feat/library-integration-v3-0",
+        "sha": "3768c0550dab76ad31fbac0d57efb6d974983c47",
+        "base": "feat/library-authorized-pagination-v2-9",
+        "draft": false
+      },
+      {
+        "n": 65,
+        "title": "Library authorized PostgreSQL pagination v2.9",
+        "ref": "feat/library-authorized-pagination-v2-9",
+        "sha": "f6168ff17532fd01d59e0a99e8838758cfc70444",
+        "base": "feat/library-runtime-hardening-v2-8",
+        "draft": false
+      },
+      {
+        "n": 64,
+        "title": "Library confidential access and orphan recovery v2.8",
+        "ref": "feat/library-runtime-hardening-v2-8",
+        "sha": "88a74efa456e4dc505b9308b7b4caf9f3eea9852",
+        "base": "feat/library-tenant-sql-pool-v2-6",
+        "draft": false
+      },
+      {
+        "n": 63,
+        "title": "Library tenant SQL pool and initial upload v2.6–v2.7",
+        "ref": "feat/library-tenant-sql-pool-v2-6",
+        "sha": "944acfcb26d53f58ed6cc77120727451861c2328",
+        "base": "feat/library-version-reader-v2-5",
+        "draft": false
+      },
+      {
+        "n": 62,
+        "title": "Library PostgreSQL version reader v2.5",
+        "ref": "feat/library-version-reader-v2-5",
+        "sha": "b8a5af86af6e53f864d432ca53c5b21e28593bd3",
+        "base": "feat/library-document-service-v2-4",
+        "draft": false
+      },
+      {
+        "n": 54,
+        "title": "feat(auth): server-only Auth0 SDK access-token boundary",
+        "ref": "feat/workspace-token-boundary-v1",
+        "sha": "5bba01ebb9925255b9d280abe9d310646f730525",
+        "base": "main",
+        "draft": true
+      },
+      {
+        "n": 26,
+        "title": "feat(api): EVOLVE v2.0 inventory contract and fail-closed validation",
+        "ref": "feat/evolve-v2-api-contract-hardening",
+        "sha": "920951eafb6a4dcf32cda9d8f04adadec1663395",
+        "base": "main",
+        "draft": true
+      },
+      {
+        "n": 21,
+        "title": "feat(auth): OIDC configuration readiness preflight",
+        "ref": "feat/evolve-v1-8-oidc-authorization-preflight",
+        "sha": "9362404612431696ceb65b138f4b5e9f4a7f2ab6",
+        "base": "main",
+        "draft": true
+      },
+      {
+        "n": 17,
+        "title": "fix(test): repair psycopg transaction handling in RLS integration test",
+        "ref": "fix/evolve-v1-7-rls-test-rollback",
+        "sha": "3e749cb63fd2953480f9bf5d4560d5db3eabe852",
+        "base": "main",
+        "draft": true
+      },
+      {
+        "n": 14,
+        "title": "feat(security): EVOLVE v1.7 — runtime identity and tenant authorization scaffold",
+        "ref": "feat/evolve-authz-runtime-v1-7",
+        "sha": "85e2757ff9f08d8f55612e06cffcbef80991c858",
+        "base": "main",
+        "draft": false
+      }
+    ],
+    "closed": [
+      {
+        "n": 85,
+        "title": "feat(journey): replace methodology checklists with descriptive explanations",
+        "ref": "feat/descriptive-methodology-guides",
+        "sha": "7246dee55b43fe05d155d2921190656d7cf99b44",
+        "merged": true
+      },
+      {
+        "n": 84,
+        "title": "feat(journey): consolidate interactive methodology guides after PR #82",
+        "ref": "feat/interactive-methodology-guides-rebased",
+        "sha": "93681a54b13499b8d4f050e3f85a9379b78b53bb",
+        "merged": true
+      },
+      {
+        "n": 82,
+        "title": "feat(journey): guias didáticos CBOK/BPTrends para todas as técnicas",
+        "ref": "feat/cbok-bptrends-technique-guides",
+        "sha": "9f183cc3ff6139e93657e698eceab2e608fa7806",
+        "merged": true
+      },
+      {
+        "n": 81,
+        "title": "feat(journey): real company case studies and documented outcomes for 12 products",
+        "ref": "feat/real-company-product-cases",
+        "sha": "adc2b33318a976f2b0e1ab389c02c8f4a30de6dd",
+        "merged": true
+      },
+      {
+        "n": 80,
+        "title": "feat(agents): integrated governed orchestration and NextDrop PostgreSQL validation",
+        "ref": "feat/agent-orchestration-contract",
+        "sha": "b04be7d9677bdd196772b70431667b5cd732ed92",
+        "merged": true
+      },
+      {
+        "n": 78,
+        "title": "feat(evolve): exemplos demonstrativos por produto e metodologia",
+        "ref": "feat/methodology-example-library",
+        "sha": "70eebcb2ff0a51a3e8c38ee356aac8725e9f4bb7",
+        "merged": true
+      },
+      {
+        "n": 77,
+        "title": "feat(agents): contrato inicial de orquestração supervisionada",
+        "ref": "feat/agent-orchestration-contract",
+        "sha": "51162be6fe50da4e9ecf1ec0754787ed3f43e752",
+        "merged": true
+      },
+      {
+        "n": 76,
+        "title": "docs: arquitetura do agente de inteligência metodológica EVOLVE",
+        "ref": "docs/method-intelligence-engine-spec",
+        "sha": "e9a6c972b0e902f6ccdc757d70b47591f965a6b9",
+        "merged": true
+      },
+      {
+        "n": 74,
+        "title": "feat(portal): vitrine NextDrop e revisão da jornada EVOLVE",
+        "ref": "feat/assess-nextdrop-client-showcase",
+        "sha": "233175e41adb5343585ba56f15ab6e03228dc2f9",
+        "merged": true
+      },
+      {
+        "n": 73,
+        "title": "feat(execute): handoff governado do ASSESS para EXECUTE — NextDrop",
+        "ref": "feat/assess-execute-handoff-reference",
+        "sha": "b8e1cdc6a3d02eb33950ec57985027bbfa955508",
+        "merged": true
+      },
+      {
+        "n": 72,
+        "title": "feat(assess): histórico NextDrop e caso de referência validável",
+        "ref": "feat/assess-nextdrop-reference-case",
+        "sha": "1c0baae5f83d42f39662bf307b7bc3ca520f7468",
+        "merged": true
+      },
+      {
+        "n": 71,
+        "title": "feat(EVOLVE): relações entre cadeias empresariais e fluxos E2E",
+        "ref": "feat/evolve-chain-e2e-relationships",
+        "sha": "74f54c98614bdff4ff619f4b6dbed714590f4366",
+        "merged": true
+      },
+      {
+        "n": 70,
+        "title": "feat(EVOLVE): arquitetura corporativa E2E e catálogo de 12 macrofluxos",
+        "ref": "feat/evolve-enterprise-e2e-architecture",
+        "sha": "cdb8296dadd6154a90a3d951200308331adbbe50",
+        "merged": true
+      },
+      {
+        "n": 61,
+        "title": "Library document version service v2.4",
+        "ref": "feat/library-document-service-v2-4",
+        "sha": "506857693196a0fdc3a7369f61b37a6ee49002ea",
+        "merged": true
+      },
+      {
+        "n": 60,
+        "title": "Library private storage contracts v2.3",
+        "ref": "feat/library-storage-v2-3",
+        "sha": "5d002130e9e72e70e4b368b8143259e380d04fed",
+        "merged": true
+      },
+      {
+        "n": 59,
+        "title": "Library PostgreSQL adapter v2.2",
+        "ref": "feat/library-postgres-repository-v2-2",
+        "sha": "5e3316d759b70a0ba4f4203f4a6a4750d14043b0",
+        "merged": true
+      },
+      {
+        "n": 58,
+        "title": "feat(library): v2.1 tenant-scoped document foundation",
+        "ref": "feat/library-documents-v2-1",
+        "sha": "175a4110c788d42602393047cf43b2761a5a6221",
+        "merged": true
+      },
+      {
+        "n": 57,
+        "title": "feat(library): EVOLVE v2.0 searchable knowledge catalog",
+        "ref": "feat/evolve-library-catalog-v2-0",
+        "sha": "c38d6e2940429af417f92abf6070d8ae56cd8793",
+        "merged": true
+      },
+      {
+        "n": 56,
+        "title": "feat(ai): EVOLVE v1.9 knowledge context for Execute and Optimize",
+        "ref": "feat/evolve-ai-knowledge-v1-9",
+        "sha": "f7a6f128c2668e9ba0cd81134ffc396d5be66851",
+        "merged": true
+      },
+      {
+        "n": 55,
+        "title": "docs(ai): fundação arquitetural dos agentes EVOLVE v1.8",
+        "ref": "feat/evolve-ai-agents-foundation-v1-8",
+        "sha": "901633d6ea33f0aff4536d93414c422ff9bb6917",
+        "merged": true
+      },
+      {
+        "n": 53,
+        "title": "feat(auth): fail-closed operational workspace readiness gate",
+        "ref": "feat/workspace-server-token-gate",
+        "sha": "7230279e1745443ea4f010ec619723521b5f295f",
+        "merged": true
+      },
+      {
+        "n": 52,
+        "title": "feat(workspace): organization selection UI shell, fail closed",
+        "ref": "feat/workspace-organization-selector-shell",
+        "sha": "3c6d0d10b736615eae4e9fc72f8f38bfc1bd02ad",
+        "merged": true
+      },
+      {
+        "n": 51,
+        "title": "feat(auth): server-only authorized organization discovery adapter",
+        "ref": "feat/evolve-organization-discovery-adapter",
+        "sha": "808d31e2b6f3836fe175917f44ddf825d30b8587",
+        "merged": true
+      },
+      {
+        "n": 50,
+        "title": "feat(api): secure actor-scoped organization discovery",
+        "ref": "feat/organization-membership-discovery",
+        "sha": "4ef58068418de9abaaad1fbe7992b39135258bfb",
+        "merged": true
+      },
+      {
+        "n": 49,
+        "title": "feat(auth): protected organization access adapter",
+        "ref": "feat/evolve-organization-access-adapter",
+        "sha": "ba7e7d433ab9b3a5e143eebec747544ae1b57765",
+        "merged": true
+      },
+      {
+        "n": 48,
+        "title": "feat(api): authenticated organization access verification",
+        "ref": "feat/evolve-tenant-access-verification",
+        "sha": "b5168b6559302639e197c20a74d529d68a6ac4ec",
+        "merged": true
+      },
+      {
+        "n": 47,
+        "title": "docs(auth): authenticated workspace integration gates",
+        "ref": "docs/evolve-authenticated-api-integration",
+        "sha": "9692e708842fcc61518f66c9a456393ac13c71e0",
+        "merged": true
+      },
+      {
+        "n": 46,
+        "title": "fix(auth): defense-in-depth workspace session guard",
+        "ref": "feat/workspace-authenticated-guard-v2",
+        "sha": "b27c1721b95740e38ab877af75fc44fb2b4285b9",
+        "merged": true
+      },
+      {
+        "n": 45,
+        "title": "feat(initiatives): protected server-only inventory contract",
+        "ref": "feat/evolve-initiatives-wire-contract",
+        "sha": "38231a1340305e86d1d79a454c205873f9f021f1",
+        "merged": true
+      },
+      {
+        "n": 44,
+        "title": "fix(monitor): align FastAPI Decimal benefits with frontend contract",
+        "ref": "fix/evolve-monitor-decimal-contract",
+        "sha": "e6a47fc51e85d0ca7f90973762276c8f2b6a347f",
+        "merged": true
+      },
+      {
+        "n": 43,
+        "title": "feat(staging): offline configuration preflight and CI tests",
+        "ref": "feat/evolve-staging-preflight-checks",
+        "sha": "c4eac6efa1fe758c90a62da56f7a4023e7e8b525",
+        "merged": true
+      },
+      {
+        "n": 42,
+        "title": "docs(security): EVOLVE staging readiness and acceptance gates",
+        "ref": "feat/evolve-staging-readiness",
+        "sha": "77a0fef13f15deddde6f7f30a6a8d5953788e6c1",
+        "merged": true
+      },
+      {
+        "n": 41,
+        "title": "test(db): enforce cross-tenant process and membership isolation",
+        "ref": "test/evolve-tenant-rls-process-membership",
+        "sha": "14e9ffc820925f75ad43724130f2990a5aa0dca9",
+        "merged": true
+      },
+      {
+        "n": 40,
+        "title": "fix(api): stabilization fail-closed process adapter",
+        "ref": "fix/evolve-stabilization-api-failclosed",
+        "sha": "8fab3ad5cb8808aa59f5d77c32199930fec6dee4",
+        "merged": true
+      },
+      {
+        "n": 39,
+        "title": "feat(journey): consultative narratives for EVOLVE macrocapabilities",
+        "ref": "feat/evolve-macrocapability-storytelling",
+        "sha": "2cbfd2b18e35a0d2e4fdeb3ea69032cb77f2899c",
+        "merged": true
+      },
+      {
+        "n": 38,
+        "title": "feat(content): EVOLVE methodology engine and persuasive capability narratives",
+        "ref": "feat/evolve-methodology-experience",
+        "sha": "1508ce20db7a172ff225a3fbdab5252dc5c22e0f",
+        "merged": true
+      },
+      {
+        "n": 37,
+        "title": "feat(monitor): EVOLVE v2.7 protected frontend API contract",
+        "ref": "feat/evolve-v2-7-monitor-contract",
+        "sha": "4795127e4815908cae153083aaccf49a1dc49626",
+        "merged": true
+      },
+      {
+        "n": 36,
+        "title": "feat(monitor): EVOLVE v2.6 initiative value summary",
+        "ref": "feat/evolve-v2-6-monitor-value-summary",
+        "sha": "cc4cdb4d44faac3705484ce87044d8ab76844e9c",
+        "merged": true
+      },
+      {
+        "n": 35,
+        "title": "feat(api): EVOLVE v2.5 initiative completion and realized value",
+        "ref": "feat/evolve-v2-5-initiative-completion",
+        "sha": "7466ac579e5ee0fee9ce8988914321c1d2153cc6",
+        "merged": true
+      },
+      {
+        "n": 34,
+        "title": "feat(api): EVOLVE v2.4 controlled initiative execution",
+        "ref": "feat/evolve-v2-4-initiative-execution",
+        "sha": "d7b7b902b17b4a8d7b2ffc04c5033d8649664576",
+        "merged": true
+      },
+      {
+        "n": 33,
+        "title": "feat(api): EVOLVE initiative approval with separation of duties",
+        "ref": "feat/evolve-v2-3-initiative-approval",
+        "sha": "66fe6163d886812565418225833c722b2bab29ca",
+        "merged": true
+      },
+      {
+        "n": 32,
+        "title": "feat(api): EVOLVE v2.3 controlled initiative draft edits",
+        "ref": "feat/evolve-v2-3-initiative-lifecycle",
+        "sha": "1b17bad57099ed0e629a9df004d64df1402eb90c",
+        "merged": true
+      },
+      {
+        "n": 31,
+        "title": "feat(api): EVOLVE v2.2 protected initiatives inventory",
+        "ref": "feat/evolve-v2-2-initiatives-api",
+        "sha": "729efda90dabd3896eedccfd2ff68cb0b6b60b8c",
+        "merged": true
+      },
+      {
+        "n": 30,
+        "title": "feat(api): EVOLVE v2.1 audited process updates",
+        "ref": "feat/evolve-v2-1-process-update-audit",
+        "sha": "8d200bc03191b30bcf8dbc46caf7bb9497d6217c",
+        "merged": true
+      },
+      {
+        "n": 29,
+        "title": "feat(api): EVOLVE v2.0 validated process contracts on current main",
+        "ref": "feat/evolve-v2-contract-rebase",
+        "sha": "6dafa0e2c4fb9afdbf0e4ec12ba1afb4adcc0448",
+        "merged": true
+      },
+      {
+        "n": 28,
+        "title": "feat(ui): unify EVOLVE modern visual shell across journey and operations",
+        "ref": "feat/evolve-unified-design-system",
+        "sha": "8e0e59552e9d4663992d619a17143c7f50ad37b4",
+        "merged": true
+      },
+      {
+        "n": 27,
+        "title": "fix(auth): prevent Auth0 middleware 500 before provider setup",
+        "ref": "fix/evolve-auth0-unconfigured-middleware",
+        "sha": "6294a04a77373b15740fef5a559b585b1984b837",
+        "merged": true
+      },
+      {
+        "n": 25,
+        "title": "feat(auth): Auth0 hosted login and server-guarded EVOLVE workspace",
+        "ref": "feat/evolve-v1-9-auth0-login",
+        "sha": "71d7c0f624648fd0ccba48a9d8baafce25807f60",
+        "merged": true
+      },
+      {
+        "n": 24,
+        "title": "feat(demo): synchronize operational catalog and executive metrics",
+        "ref": "feat/evolve-demo-shared-operational-state",
+        "sha": "357bb897eca437c615cadc66d8b13f20ab8f4e4c",
+        "merged": true
+      },
+      {
+        "n": 23,
+        "title": "test(nav): navigation regression checks and planned-feature visibility",
+        "ref": "test/evolve-navigation-regression",
+        "sha": "0c532b38d65e054b15fa4b1af3dea1052ab7d9d5",
+        "merged": true
+      },
+      {
+        "n": 22,
+        "title": "fix(nav): correct EVOLVE stage links and misleading navigation",
+        "ref": "fix/evolve-navigation-audit-v1",
+        "sha": "b2fb4d5bae190ee3b08c74126e4911f61f0ce3d0",
+        "merged": true
+      },
+      {
+        "n": 20,
+        "title": "feat(v1.8): fail-closed staging entry for real operations",
+        "ref": "feat/evolve-v1-8-secure-session-gate",
+        "sha": "dfd8ea26be7f56d0f13f0cbf0ffb04bf20537f68",
+        "merged": true
+      },
+      {
+        "n": 19,
+        "title": "feat(ui): EVOLVE visual redesign — dashboard landing",
+        "ref": "feat/evolve-visual-home-v1",
+        "sha": "55a6935a25343c441fa1b4b0f94f9b7451639f07",
+        "merged": true
+      },
+      {
+        "n": 18,
+        "title": "feat(v1.8): establish secure portal-to-backend contract",
+        "ref": "feat/evolve-v1-8-portal-backend-contract",
+        "sha": "805fb727fc5ca090e44a8e94bf91ea2ca0352bb4",
+        "merged": true
+      },
+      {
+        "n": 16,
+        "title": "fix(ci): initialize PostgreSQL schema before EVOLVE v1.7 security tests",
+        "ref": "fix/evolve-v1-7-postgres-ci-schema",
+        "sha": "482e0be50765426da5f0edabd4e3f5cd5d9202b3",
+        "merged": true
+      },
+      {
+        "n": 15,
+        "title": "feat(security): reconcile EVOLVE v1.7 runtime authorization with main",
+        "ref": "feat/evolve-v1-7-main-integration",
+        "sha": "a7e30436525cc88ff917910088f17c6eff543c56",
+        "merged": true
+      },
+      {
+        "n": 13,
+        "title": "Feat/evolve onboarding config v1",
+        "ref": "feat/evolve-onboarding-config-v1",
+        "sha": "87a4cb199fce732283deb9ab784ebba264e08e12",
+        "merged": true
+      },
+      {
+        "n": 12,
+        "title": "feat(data): EVOLVE v1.6 — fundação PostgreSQL e governança de dados",
+        "ref": "feat/evolve-data-governance-v1-6",
+        "sha": "8c9c7009374c13076fb1dae4d5e970b250ce9ab1",
+        "merged": true
+      },
+      {
+        "n": 11,
+        "title": "feat: EVOLVE AI v1.5 — integração advisory Execute e Optimize",
+        "ref": "feat/evolve-ai-agentic-integration-v1-5",
+        "sha": "cc65c5784a0586badefb2ce39f3c3683fed1aab4",
+        "merged": true
+      },
+      {
+        "n": 10,
+        "title": "feat: EVOLVE AI v1.4 — ingestão e benchmarking com fontes",
+        "ref": "feat/evolve-ai-knowledge-benchmark-v1-4",
+        "sha": "61716a99b5cb1c3c0143ed078909e5d67256e6bb",
+        "merged": true
+      },
+      {
+        "n": 9,
+        "title": "feat: EVOLVE AI v1.3 — times Agno e fundação pgvector",
+        "ref": "feat/evolve-ai-teams-rag-v1-3",
+        "sha": "1fe08d7273afdf976b5a4524f0f5429709fb89f0",
+        "merged": true
+      },
+      {
+        "n": 8,
+        "title": "feat: EVOLVE AI v1.2 — agentes Execute e Optimize com Agno",
+        "ref": "feat/evolve-ai-execute-optimize-v1-2",
+        "sha": "dfed8e1f791cb054da2e82bc36faa2481134d179",
+        "merged": true
+      },
+      {
+        "n": 7,
+        "title": "feat: arquivar evolução HTML EVOLVE e criar Transformation Workspace v1.1",
+        "ref": "feat/html-suite-history-v1-1",
+        "sha": "f604fef46540ccdd713c30932d5500ca8d80ce5d",
+        "merged": true
+      },
+      {
+        "n": 6,
+        "title": "docs: preparar publicação gratuita EVOLVE v0.6",
+        "ref": "docs/free-preview-v0.6",
+        "sha": "2bf14223987320a3ae2444c9113ac211aedf6853",
+        "merged": true
+      },
+      {
+        "n": 5,
+        "title": "feat: gestão interativa de processos e iniciativas v0.5",
+        "ref": "feat/interactive-workspace-v0.5",
+        "sha": "c3570c8470e712a9482eac8a248f859a04d9d9f9",
+        "merged": true
+      },
+      {
+        "n": 4,
+        "title": "feat: novo painel executivo EVOLVE",
+        "ref": "feat/dashboard-refresh",
+        "sha": "44a0c367768965c03a3efe356fc1a9e69121a8ea",
+        "merged": true
+      },
+      {
+        "n": 3,
+        "title": "feat: navegação integrada EVOLVE v0.4",
+        "ref": "feat/portal-visual-v0.4",
+        "sha": "66d3845c91faaee335320ed8d97fc7b696bc30b4",
+        "merged": true
+      },
+      {
+        "n": 2,
+        "title": "feat: painel executivo e módulos operacionais EVOLVE v0.3",
+        "ref": "feat/operations-dashboard-v0.3",
+        "sha": "4d7d188a7231b3472552fcbef9463f04a7708502",
+        "merged": true
+      },
+      {
+        "n": 1,
+        "title": "feat: estrutura inicial e portal CSC EVOLVE v0.1",
+        "ref": "feat/portal-v0.1",
+        "sha": "c984725763a4309a997872804d9a5f59f8b0cb80",
+        "merged": true
+      }
+    ]
+  }
+}

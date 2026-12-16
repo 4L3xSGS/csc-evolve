@@ -35,6 +35,7 @@ export async function POST(request:Request):Promise<Response>{
    createMetric:persistence.createMetric,
    recordObservation:persistence.recordObservation,
    proposeOptimization:persistence.proposeOptimization,
+   traceOptimization:persistence.traceOptimization,
   });
  }catch{return json(503,"Service unavailable");}
  finally{await pool.end();}

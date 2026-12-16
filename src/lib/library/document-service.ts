@@ -1,5 +1,5 @@
 import {randomUUID} from "node:crypto";
-import {authorizeDocument,findDocument,registerVersion,type DocumentMetadata,type DocumentPrincipal,type DocumentRepository,type DocumentVersion} from "./documents";
+import {authorizeDocument,findDocument,registerVersion,validateMetadata,type DocumentMetadata,type DocumentPrincipal,type DocumentRepository,type DocumentVersion} from "./documents";
 import {retrievePrivateFile,storePrivateFile,type PrivateObjectStorage,type StorageFile,type StoredObject} from "./private-storage";
 
 export interface DocumentVersionReader {
@@ -45,3 +45,22 @@ export async function downloadDocumentVersion(deps:DocumentServiceDependencies,p
 }
 /** Convenience factory for server-side identifiers; does not authenticate requests. */
 export function newDocumentId():string {return randomUUID();}
+
+/** Create the document and first version, compensating stored bytes on metadata failure.
+ * A failed initial version write leaves a metadata-only draft requiring reconciliation.
+ */
+export async function createDocumentWithFile(deps:DocumentServiceDependencies,principal:DocumentPrincipal,metadata:Omit<DocumentMetadata,"currentVersion">,file:StorageFile):Promise<DocumentVersion>{
+ authorizeDocument(principal,metadata.tenantId,"library:write");
+ if(metadata.ownerId!==principal.actorId)throw new Error("Document owner mismatch");
+ const document:DocumentMetadata={...metadata,currentVersion:1};
+ validateMetadata(document);
+ const stored=await storePrivateFile(deps.storage,principal,document.tenantId,file);
+ const first:DocumentVersion={tenantId:document.tenantId,documentId:document.id,version:1,storageKey:stored.key,checksumSha256:stored.sha256,mimeType:stored.mimeType,sizeBytes:stored.sizeBytes,createdBy:principal.actorId};
+ try {
+  await deps.documents.createWithInitialVersion(document,first,principal.actorId);
+ }catch(error){
+  try{await deps.storage.remove(stored.key);}catch{/* orphan reconciliation required */}
+  throw error;
+ }
+ return first;
+}

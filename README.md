@@ -6,7 +6,7 @@ Portal conceitual para transformação contínua de processos, operações e ger
 
 O EVOLVE articula quatro etapas: **Assess → Execute → Monitor → Optimize**. A metodologia EVOLVE está representada por **Evaluate, Value, Orchestrate, Learn, Validate e Expand**. A jornada de maturidade progride por **Automatizado → Inteligente → Autônomo**.
 
-> Estado atual: **v0.5 (interface demonstrativa interativa)**. Os módulos de processos e iniciativas permitem inclusão, edição, exclusão e filtros apenas na memória do navegador. O dashboard ainda usa dados de exemplo independentes. Não há persistência, autenticação, integração Pipefy ou IA operacional.
+> Esta entrega mantém a demonstração disponível e adiciona a revisão humana de propostas A3 em ambiente isolado. O acesso operacional continua desativado por padrão. Veja [a entrega A3 e o roteiro de homologação](docs/architecture/EVOLVE_A3_ENTREGA.md) antes de configurar Auth0 ou PostgreSQL.
 
 ## Stack
 
@@ -14,16 +14,15 @@ O EVOLVE articula quatro etapas: **Assess → Execute → Monitor → Optimize**
 - Tailwind CSS e Lucide
 - GitHub Actions para validação de tipos, lint e build
 
-## Publicar uma prévia gratuita na Vercel (v0.6)
+## Ambientes e release
 
-1. Acesse https://vercel.com/new e autentique-se com a conta GitHub que tem acesso ao repositório privado `4L3xSGS/csc-evolve`.
-2. Escolha **Add New → Project** e importe `4L3xSGS/csc-evolve`. Se não aparecer, autorize a Vercel a acessar esse repositório nas permissões da integração GitHub.
-3. Confira **Framework Preset: Next.js**, **Root Directory: ./** e branch de produção **main**. Não são necessárias variáveis de ambiente para o protótipo atual.
-4. Confirme as condições do plano gratuito **Hobby**, inclusive suas limitações de uso, e selecione **Deploy**.
-5. Após a implantação bem-sucedida, copie o endereço fornecido pela Vercel. Teste `/`, `/jornada`, `/operacoes`, `/operacoes/processos` e `/operacoes/iniciativas`.
-6. Configure proteção de acesso à prévia, se disponível em seu plano. Sem autenticação implementada, não insira dados reais ou confidenciais e não compartilhe o endereço publicamente.
+A versão oficial está associada à branch `main`. Este repositório separa a **demonstração pública**, que usa dados ilustrativos, do **candidato de integração**, que reúne código ainda sujeito a aceite, e da **produção autenticada**, que exige configuração e validação próprias.
 
-**Atenção:** integrar o GitHub à Vercel e autorizar a implantação requer ação do titular das contas. Este README não publica o projeto automaticamente. A disponibilidade de controles de proteção e os termos do plano devem ser verificados na Vercel.
+- [Roteiro da release e rollback](docs/release/EVOLVE-CONSOLIDACAO-2026-12-10.md)
+- [PRISMA no Assess](docs/assess/PRISMA-EVOLVE.md) e [homologação real](docs/assess/PRISMA-HOMOLOGACAO-REAL.md)
+- [Rastreabilidade dos 30 critérios](docs/assess/PRISMA-RADAR-RASTREABILIDADE.md)
+
+Não habilite o acesso operacional, nem use segredos ou dados reais em uma prévia, até fechar os requisitos de autenticação, autorização, isolamento e segurança. Preview READY não é aceite de release.
 
 ## Executar localmente
 
@@ -54,7 +53,7 @@ npm run build
 
 ## Evolução prevista
 
-Consultar [roadmap](docs/ROADMAP.md). Integrações com Pipefy, autenticação, dados reais e inteligência operacional permanecem planejadas, não implementadas.
+Consultar [roadmap](docs/ROADMAP.md). A integração produtiva com Pipefy, o uso de dados reais, a ativação de agentes e o aceite operacional permanecem fora desta entrega.
 
 ## Governança e identidade
 

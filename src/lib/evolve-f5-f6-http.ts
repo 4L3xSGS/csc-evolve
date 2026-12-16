@@ -1,11 +1,12 @@
 /** F5/F6 HTTP boundary; identity is server-derived, no browser-controlled tenant. */
 import type { F1EvolvePrincipal } from "./evolve-f3-f4-postgres";
-import type { MetricDraft, ObservationDraft, OptimizationDraft } from "./evolve-f5-f6-postgres";
+import type { MetricDraft, ObservationDraft, OptimizationDraft, OptimizationTrace } from "./evolve-f5-f6-postgres";
 export interface MonitorOptimizeHttpDeps {
  authenticate():Promise<F1EvolvePrincipal|null>;
  createMetric(p:F1EvolvePrincipal,d:MetricDraft):Promise<string>;
  recordObservation(p:F1EvolvePrincipal,d:ObservationDraft):Promise<string>;
  proposeOptimization(p:F1EvolvePrincipal,d:OptimizationDraft):Promise<string>;
+ traceOptimization(p:F1EvolvePrincipal,id:string):Promise<OptimizationTrace>;
  allowedOrigins:readonly string[];
 }
 const json=(status:number,payload:Record<string,unknown>)=>new Response(JSON.stringify(payload),{status,headers:{"content-type":"application/json","cache-control":"no-store"}});
@@ -50,9 +51,14 @@ export async function handleMonitorOptimizePost(req:Request,deps:MonitorOptimize
     sourceRef:p.sourceRef,measuredAt:p.measuredAt});
    return json(201,{id,status:"recorded"});
   }
+  if(p.operation==="optimize.trace"){
+   if(Object.keys(p).some(k=>!["operation","id"].includes(k)))return json(400,{error:"Invalid trace"});
+   return json(200,{trace:await deps.traceOptimization(principal,p.id)});
+  }
   if(p.operation==="optimize.proposal.create"){
-   if(!valid(p.caseId)||!valid(p.rationale))return json(400,{error:"Invalid proposal"});
-   const id=await deps.proposeOptimization(principal,{id:p.id,caseId:p.caseId,rationale:p.rationale});
+   if(Object.keys(p).some(k=>!["operation","id","caseId","observationId","rationale"].includes(k))||
+      !valid(p.caseId)||!valid(p.observationId)||!valid(p.rationale))return json(400,{error:"Invalid proposal"});
+   const id=await deps.proposeOptimization(principal,{id:p.id,caseId:p.caseId,observationId:p.observationId,rationale:p.rationale});
    return json(201,{id,status:"proposed",requiresHumanApproval:true});
   }
   return json(400,{error:"Unknown operation"});

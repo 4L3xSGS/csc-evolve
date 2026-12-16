@@ -15,14 +15,25 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
     await expect(buttons).toHaveCount(3);
     for(let i=0;i<3;i++){
      const card=page.locator("article").filter({has:page.getByRole("button",{name:"Ver exemplo de aplicação"})}).nth(i);
-     const button=card.locator("button[aria-expanded]");
+     const button=card.getByRole("button",{name:"Ver exemplo de aplicação",exact:true});
+     const advertised=await card.locator(":scope > div > ul > li").allTextContents();
+     expect(advertised.length).toBeGreaterThan(0);
      await button.click();
      await expect(button).toHaveAttribute("aria-expanded","true");
-     await expect(card.getByText("Exemplo do produto",{exact:true})).toBeVisible();
-     await expect(card.getByText("Exemplos das técnicas e metodologias",{exact:true})).toBeVisible();
-     await expect(card.locator("ul li")).toHaveCount(3);
-     for(const technique of await card.locator("ul li").allTextContents()){
-      await expect(card.getByText(technique.trim(),{exact:true}).last()).toBeVisible();
+     await expect(card.getByText("Caso empresarial real · fonte documentada",{exact:true})).toBeVisible();
+     await expect(card.getByText("Resultado documentado",{exact:true})).toBeVisible();
+     await expect(card.getByRole("link",{name:/Consultar fonte original/})).toHaveAttribute("href",/^https:\/\//);
+     const guides=card.getByRole("article");
+     await expect(guides).toHaveCount(advertised.length);
+     for(let g=0;g<advertised.length;g++){
+      const guide=guides.nth(g);
+      const toggle=guide.getByRole("button").first();
+      await expect(toggle).toContainText(advertised[g].trim());
+      await toggle.click();
+      await expect(guide.getByText("Como a técnica é aplicada na prática")).toBeVisible();
+      await expect(guide.getByText("Entregável esperado")).toBeVisible();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded","false");
      }
      await page.screenshot({path:"test-results/methodology-evidence/"+viewport.name+"-"+stage+"-product-"+(i+1)+".png",fullPage:true});
      await button.click();

@@ -1,4 +1,5 @@
 -- Disposable PostgreSQL 16 F3-F6 integration fixture; never run against production.
+GRANT SELECT ON public.evolve_active_measurements TO evolve_review_runtime;
 GRANT SELECT, INSERT ON evolve_cases, evolve_evidence, evolve_actions,
  evolve_audit, evolve_metrics, evolve_observations, evolve_optimizations TO evolve_review_runtime;
 -- Human review uses optimistic UPDATE; scope remains enforced by FORCE RLS.

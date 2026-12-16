@@ -4,7 +4,13 @@ import type { F1EvolvePrincipal } from "./evolve-f3-f4-postgres";
 const valid=(x:unknown):x is string=>typeof x==="string"&&x.trim().length>0&&x.length<=256;
 export interface MetricDraft { id:string; caseId:string; name:string; unit:string; baseline:number|null; target:number; direction:"increase"|"decrease"; }
 export interface ObservationDraft { id:string; metricId:string; value:number; sourceRef:string; measuredAt:string; }
-export interface OptimizationDraft { id:string; caseId:string; rationale:string; }
+export interface OptimizationDraft { id:string; caseId:string; observationId:string; rationale:string; }
+export interface OptimizationTrace {
+  id:string; caseId:string; rationale:string; decision:"proposed"|"needs_evidence"|"approved"|"rejected";
+  version:number; observationId:string; metricId:string; name:string; unit:string;
+  baseline:string|null; target:string; direction:"increase"|"decrease"; value:string; delta:string;
+  targetMet:boolean; measuredAt:string; sourceRef:string; nextCases:string[];
+}
 export function createEvolveF5F6Postgres(pool:PgScopedPool) {
  async function scoped<T>(p:F1EvolvePrincipal, fn:(client:Awaited<ReturnType<PgScopedPool["connect"]>>)=>Promise<T>):Promise<T>{
   if(!p||![p.tenantId,p.objectiveId,p.actorId,p.auth0Subject].every(valid))throw Error("Verified F1 principal required");
@@ -60,16 +66,44 @@ export function createEvolveF5F6Postgres(pool:PgScopedPool) {
    });
   },
   async proposeOptimization(p:F1EvolvePrincipal,d:OptimizationDraft){
-   if(!d||![d.id,d.caseId,d.rationale].every(valid))throw Error("Invalid optimization");
+   if(!d||![d.id,d.caseId,d.observationId,d.rationale].every(valid))throw Error("Invalid optimization");
    return scoped(p,async c=>{
-    const r=await c.query<{id:string}>(`INSERT INTO evolve_optimizations
-     (id,tenant_id,objective_id,case_id,rationale,decision,created_by)
-     SELECT $1,$2,$3,id,$5,'proposed',$6 FROM evolve_cases
-     WHERE id=$4 AND tenant_id=$2 AND objective_id=$3 AND status='approved' RETURNING id`,
-     [d.id,p.tenantId,p.objectiveId,d.caseId,d.rationale,p.actorId]);
-    if(r.rows.length!==1)throw Error("Approved ASSESS case required");
-    await audit(c,p,d.id,"optimize.proposal.created");return r.rows[0].id;
+    const result=await c.query(`WITH measurement AS (
+      SELECT * FROM public.evolve_active_measurements
+      WHERE tenant_id=$2 AND objective_id=$3 AND case_id=$4 AND observation_id=$5
+    ), proposed AS (
+      INSERT INTO public.evolve_optimizations
+       (id,tenant_id,objective_id,case_id,observation_id,rationale,decision,created_by)
+      SELECT $1,tenant_id,objective_id,case_id,observation_id,$6,'proposed',$7 FROM measurement
+      RETURNING id,tenant_id,objective_id,created_by
+    )
+    INSERT INTO public.evolve_audit(tenant_id,objective_id,entity_id,actor_id,event_type,payload)
+     SELECT o.tenant_id,o.objective_id,o.id,o.created_by,'optimize.proposal.created',
+       jsonb_build_object('caseId',m.case_id,'metricId',m.metric_id,'observationId',m.observation_id,
+         'value',m.value,'target',m.target,'delta',m.delta,'targetMet',m.target_met,'direction',m.direction)
+     FROM proposed o CROSS JOIN measurement m RETURNING 1`,
+     [d.id,p.tenantId,p.objectiveId,d.caseId,d.observationId,d.rationale,p.actorId]);
+    if(result.rows.length!==1)throw Error("Approved case and active measurement required");
+    return d.id;
    });
-  }
+  },
+  async traceOptimization(p:F1EvolvePrincipal,id:string){
+   if(!valid(id))throw Error("Invalid proposal");
+   return scoped(p,async c=>{
+    const result=await c.query<OptimizationTrace>(`SELECT o.id,o.case_id AS "caseId",o.rationale,o.decision,o.version,
+      m.observation_id AS "observationId",m.metric_id AS "metricId",m.name,m.unit,
+      m.baseline::text,m.target::text,m.direction,m.value::text,m.delta::text,m.target_met AS "targetMet",
+      to_char(m.measured_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "measuredAt",
+      m.source_ref AS "sourceRef", ARRAY(
+       SELECT c.id FROM public.evolve_cases c WHERE c.tenant_id=o.tenant_id AND c.objective_id=o.objective_id
+       AND c.source_optimization_id=o.id ORDER BY c.id LIMIT 50
+      ) AS "nextCases"
+     FROM public.evolve_optimizations o JOIN public.evolve_active_measurements m
+       ON m.tenant_id=o.tenant_id AND m.objective_id=o.objective_id AND m.case_id=o.case_id AND m.observation_id=o.observation_id
+     WHERE o.tenant_id=$1 AND o.objective_id=$2 AND o.id=$3`,[p.tenantId,p.objectiveId,id]);
+    if(result.rows.length!==1)throw Error("Proposal or evidence unavailable");
+    return result.rows[0];
+   });
+  },
  };
 }
